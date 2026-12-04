@@ -218,10 +218,6 @@ footer {
 # БАЗА ДАННЫХ
 # =========================
 
-def connect_db():
-    return sqlite3.connect(DB)
-
-
 def init_db():
     with connect_db() as conn:
         conn.execute("""
@@ -233,6 +229,10 @@ def init_db():
             created_at TEXT
         )
         """)
+
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()]
+        if cols and ("old_rating" not in cols or "new_rating" not in cols):
+            conn.execute("DROP TABLE history")
 
         conn.execute("""
         CREATE TABLE IF NOT EXISTS history (
@@ -257,9 +257,6 @@ def init_db():
                 "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
                 seed_history
             )
-
-
-init_db()
 
 
 # =========================
