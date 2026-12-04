@@ -11,7 +11,7 @@ from pathlib import Path
 # =========================
 
 st.set_page_config(
-    page_title="Review Volna Monitor",
+    page_title="Review Monitor",
     page_icon="📊",
     layout="wide"
 )
@@ -24,61 +24,113 @@ DB = Path(__file__).parent / "reviews.db"
 
 st.markdown("""
 <style>
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 .stApp {
-    background: #f5f8fc;
+    background: #f3f6fc;
+    font-family: 'Inter', sans-serif;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent;
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 1.5rem;
     padding-bottom: 2rem;
+    max-width: 1600px;
+}
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #071936 0%, #102b55 100%);
+}
+
+section[data-testid="stSidebar"] * {
+    color: #ffffff;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    color: #ffffff;
+    font-size: 15px;
 }
 
 h1, h2, h3 {
-    color: #172b4d;
+    color: #102348;
+    font-weight: 750;
+}
+
+p, label {
+    color: #344766;
 }
 
 .metric-card {
     background: white;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #e3ebf5;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.03);
+    border: 1px solid #e4ebf5;
+    border-radius: 16px;
+    padding: 20px;
+    min-height: 130px;
+    box-shadow: 0 3px 12px rgba(20,50,90,.04);
 }
 
 .metric-title {
-    color: #718096;
-    font-size: 14px;
+    font-size: 13px;
+    color: #71819b;
+    font-weight: 600;
 }
 
 .metric-value {
-    color: #172b4d;
     font-size: 29px;
-    font-weight: 700;
+    font-weight: 800;
+    color: #102348;
+    margin-top: 10px;
 }
 
-.sidebar .sidebar-content {
-    background: white;
+.metric-icon {
+    font-size: 25px;
 }
 
-div[data-testid="stMetric"] {
+.panel {
     background: white;
-    padding: 18px;
-    border: 1px solid #e3ebf5;
-    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #e4ebf5;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px rgba(20,50,90,.04);
 }
 
 .stButton button {
-    background: #2375e1;
+    background: #1478ed;
     color: white;
-    border-radius: 8px;
     border: none;
-    padding: 8px 20px;
+    border-radius: 9px;
+    font-weight: 600;
 }
 
 .stButton button:hover {
-    background: #155bb5;
+    background: #0861c8;
     color: white;
 }
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid #e4ebf5;
+    border-radius: 10px;
+}
+
+[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #e4ebf5;
+    padding: 16px;
+    border-radius: 13px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #102348;
+}
+
+div[data-testid="stSelectbox"] {
+    border-radius: 10px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
