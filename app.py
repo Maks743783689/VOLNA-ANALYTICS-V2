@@ -11,7 +11,7 @@ from pathlib import Path
 # =========================
 
 st.set_page_config(
-    page_title="Review Monitor",
+    page_title="Review Volna Monitor",
     page_icon="📊",
     layout="wide"
 )
