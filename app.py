@@ -238,6 +238,17 @@ with st.sidebar:
         ["Главная", "Филиалы", "Аналитика", "История", "Отзывы"],
     )
     st.divider()
+    st.link_button(
+        "🗺️ 2ГИС • Караганда",
+        "https://2gis.kz/karaganda/search/Volna",
+        use_container_width=True,
+    )
+    st.link_button(
+        "🗺️ 2ГИС • Темиртау",
+        "https://2gis.kz/temirtau/search/Volna",
+        use_container_width=True,
+    )
+    st.divider()
     st.caption("Караганда • Темиртау")
 
 
