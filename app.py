@@ -1,197 +1,411 @@
-import os
+
+import streamlit as st
+import pandas as pd
+import sqlite3
+import plotly.express as px
+from datetime import datetime
 from pathlib import Path
 
-import pandas as pd
-import plotly.express as px
-import streamlit as st
+# =========================
+# НАСТРОЙКИ
+# =========================
 
-from collector import load_branches, load_history, load_changes, collect_all, save_history
+st.set_page_config(
+    page_title="Review Monitor",
+    page_icon="📊",
+    layout="wide"
+)
 
-BASE_DIR = Path(__file__).parent
-DATA_DIR = BASE_DIR / "data"
-BRANCHES_FILE = DATA_DIR / "branches.csv"
-HISTORY_FILE = DATA_DIR / "history.csv"
-CHANGES_FILE = DATA_DIR / "changes.csv"
+DB = Path(__file__).parent / "reviews.db"
 
-st.set_page_config(page_title="VOLNA ANALYTICS", page_icon="🌊", layout="wide")
+# =========================
+# ДИЗАЙН
+# =========================
 
 st.markdown("""
 <style>
-.stApp { background:#0b1020; color:#eef2ff; }
-[data-testid="stSidebar"] { background:#111a2e; }
-[data-testid="stMetric"] { background:linear-gradient(135deg,#17243d,#111a2e);
- border:1px solid #263957; padding:16px; border-radius:14px; }
-.hero { padding:24px 26px; border-radius:18px;
- background:linear-gradient(115deg,#14294a,#123d4b); border:1px solid #28536b; margin-bottom:18px; }
-.muted,.small-note { color:#9fb0c9; }
+.stApp {
+    background: #f5f8fc;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+h1, h2, h3 {
+    color: #172b4d;
+}
+
+.metric-card {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #e3ebf5;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.03);
+}
+
+.metric-title {
+    color: #718096;
+    font-size: 14px;
+}
+
+.metric-value {
+    color: #172b4d;
+    font-size: 29px;
+    font-weight: 700;
+}
+
+.sidebar .sidebar-content {
+    background: white;
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 18px;
+    border: 1px solid #e3ebf5;
+    border-radius: 12px;
+}
+
+.stButton button {
+    background: #2375e1;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    padding: 8px 20px;
+}
+
+.stButton button:hover {
+    background: #155bb5;
+    color: white;
+}
 </style>
 """, unsafe_allow_html=True)
 
-def get_api_key():
-    try:
-        return st.secrets.get("TWOGIS_API_KEY", "") or os.getenv("TWOGIS_API_KEY", "")
-    except Exception:
-        return os.getenv("TWOGIS_API_KEY", "")
 
-def latest_per_branch(history):
-    if history.empty:
-        return history
-    df = history.copy()
-    df["collected_at"] = pd.to_datetime(df["collected_at"], errors="coerce")
-    return df.sort_values("collected_at").groupby("branch_id", as_index=False).tail(1)
+# =========================
+# БАЗА ДАННЫХ
+# =========================
 
-def rating_status(value):
-    if pd.isna(value): return "Нет данных"
-    if value >= 4.5: return "Высокий"
-    if value >= 4.0: return "Хороший"
-    if value >= 3.5: return "Нужно внимание"
-    return "Низкий"
+def connect_db():
+    return sqlite3.connect(DB)
 
-branches = load_branches(BRANCHES_FILE)
-history = load_history(HISTORY_FILE)
-changes = load_changes(CHANGES_FILE)
+def init_db():
+    with connect_db() as conn:
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            branch TEXT,
+            rating INTEGER,
+            comment TEXT,
+            created_at TEXT
+        )
+        """)
 
-st.sidebar.markdown("## 🌊 VOLNA")
-st.sidebar.caption("ANALYTICS · KARAGANDA")
-page = st.sidebar.radio("Раздел", ["Обзор", "Филиалы", "Динамика", "Журнал изменений", "Настройки"])
-st.sidebar.divider()
-st.sidebar.caption("Данные: 2ГИС Places API")
-st.sidebar.caption("Автосбор: GitHub Actions каждые 15 минут")
-st.sidebar.caption("Журнал показывает время обнаружения, а не точную секунду изменения в 2ГИС.")
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            branch TEXT,
+            rating REAL,
+            date TEXT
+        """)
 
-if page == "Обзор":
-    st.markdown("""
-    <div class="hero">
-      <div style="font-size:13px;letter-spacing:2px;color:#9bd7e8">МОНИТОРИНГ ФИЛИАЛОВ · КАРАГАНДА</div>
-      <h1 style="margin:8px 0 4px;color:#fff">VOLNA ANALYTICS</h1>
-      <div class="muted">Рейтинги, отзывы, сравнение и история изменений</div>
-    </div>""", unsafe_allow_html=True)
+init_db()
 
-    left, right = st.columns([1, 2])
-    with left:
-        if st.button("↻ Обновить сейчас", type="primary", use_container_width=True):
-            key = get_api_key()
-            if not key:
-                st.error("Не найден TWOGIS_API_KEY. Добавь ключ в Secrets Streamlit.")
-            elif branches.empty:
-                st.warning("Сначала заполни data/branches.csv.")
-            else:
-                with st.spinner("Получаю данные из 2ГИС..."):
-                    fresh = collect_all(branches, key)
-                    save_history(fresh, HISTORY_FILE, CHANGES_FILE)
-                st.success("Проверка завершена.")
-                st.rerun()
-    with right:
-        st.caption("Автоматическая проверка выполняется в GitHub Actions. Для неё нужно один раз добавить ключ в GitHub Secrets.")
 
-    latest = latest_per_branch(history)
-    rated = latest[pd.to_numeric(latest.get("rating"), errors="coerce").notna()] if not latest.empty else latest
-    avg = rated["rating"].mean() if not rated.empty else None
-    reviews = pd.to_numeric(latest.get("review_count"), errors="coerce").fillna(0).sum() if not latest.empty else 0
-    leader = rated.sort_values("rating", ascending=False).iloc[0]["name"] if not rated.empty else "—"
-    c1,c2,c3,c4 = st.columns(4)
-    c1.metric("Филиалов", len(branches))
-    c2.metric("Средний рейтинг", f"{avg:.2f} / 5" if avg is not None else "—")
-    c3.metric("Всего отзывов", f"{int(reviews):,}".replace(",", " "))
-    c4.metric("Лидер", leader[:22] + ("…" if len(leader)>22 else ""))
+# =========================
+# ДЕМО-ДАННЫЕ
+# =========================
 
-    st.subheader("Сравнение рейтингов")
-    if not rated.empty:
-        chart = rated.copy()
-        chart["rating"] = pd.to_numeric(chart["rating"], errors="coerce")
-        fig = px.bar(chart.sort_values("rating"), x="rating", y="name", orientation="h",
-                     text="rating", color="rating",
-                     color_continuous_scale=["#df5962","#e5b64e","#30b889"], range_color=(0,5),
-                     hover_data={"address":True,"review_count":True})
-        fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
-                          plot_bgcolor="rgba(0,0,0,0)", coloraxis_showscale=False,
-                          xaxis_title="Рейтинг 2ГИС", yaxis_title="",
-                          height=max(350,42*len(chart)))
-        fig.update_traces(texttemplate="%{x:.2f}", textposition="outside")
-        st.plotly_chart(fig, use_container_width=True)
-        table = rated.sort_values("rating", ascending=False)[["name","address","rating","review_count"]].copy()
-        table.insert(0,"Место",range(1,len(table)+1))
-        table["Статус"] = table["rating"].apply(rating_status)
-        st.dataframe(table.rename(columns={"name":"Филиал","address":"Адрес","rating":"Рейтинг","review_count":"Отзывы"}),
-                     hide_index=True,use_container_width=True)
-    else:
-        st.info("Рейтинги появятся после заполнения списка филиалов и первого успешного сбора данных.")
+branches = pd.DataFrame([
+    ["Филиал №1", "Центр", 4.9, 176],
+    ["Филиал №2", "Север", 4.6, 221],
+    ["Филиал №3", "Юг", 4.2, 206],
+    ["Филиал №4", "Восток", 4.5, 145],
+    ["Филиал №5", "Запад", 4.7, 198],
+], columns=["Филиал", "Район", "Рейтинг", "Отзывы"])
+
+
+def get_reviews():
+    with connect_db() as conn:
+        return pd.read_sql_query(
+            "SELECT * FROM reviews ORDER BY id DESC",
+            conn
+        )
+
+
+def get_history():
+    with connect_db() as conn:
+        return pd.read_sql_query(
+            "SELECT * FROM history ORDER BY id ASC",
+            conn
+        )
+
+
+# =========================
+# БОКОВОЕ МЕНЮ
+# =========================
+
+with st.sidebar:
+    st.markdown("# 📊 Monitor")
+    st.caption("Панель аналитики")
+
+    st.divider()
+
+    page = st.radio(
+        "НАВИГАЦИЯ",
+        [
+            "Главная",
+            "Филиалы",
+            "Аналитика",
+            "История",
+            "Отзывы"
+        ]
+    )
+
+    st.divider()
+
+    st.caption("DEMO VERSION 1.0")
+
+
+# =========================
+# ГЛАВНАЯ
+# =========================
+
+if page == "Главная":
+
+    st.title("Обзор мониторинга")
+    st.caption("Общая статистика демонстрационного проекта")
+
+    total_branches = len(branches)
+    avg_rating = branches["Рейтинг"].mean()
+    total_reviews = branches["Отзывы"].sum()
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Всего филиалов", total_branches)
+    c2.metric("Средний рейтинг", f"{avg_rating:.2f} ⭐")
+    c3.metric("Всего отзывов", total_reviews)
+
+    st.divider()
+
+    st.subheader("Рейтинг филиалов")
+
+    chart = px.bar(
+        branches.sort_values("Рейтинг", ascending=True),
+        x="Рейтинг",
+        y="Филиал",
+        orientation="h",
+        color="Рейтинг",
+        color_continuous_scale="Blues",
+        text="Рейтинг"
+    )
+
+    chart.update_layout(
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        xaxis_range=[0, 5],
+        height=350
+    )
+
+    st.plotly_chart(chart, use_container_width=True)
+
+    st.subheader("Последние филиалы")
+
+    st.dataframe(
+        branches,
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+# =========================
+# ФИЛИАЛЫ
+# =========================
 
 elif page == "Филиалы":
-    st.title("Филиалы")
-    if branches.empty:
-        st.warning("Добавь филиалы в data/branches.csv.")
-    else:
-        st.dataframe(branches.rename(columns={"name":"Филиал","address":"Адрес","query":"Поисковый запрос","place_id":"ID 2ГИС"}),
-                     hide_index=True,use_container_width=True)
-    st.subheader("Последние показатели")
-    latest = latest_per_branch(history)
-    if not latest.empty:
-        st.dataframe(latest[["name","address","rating","review_count","collected_at","status"]]
-                     .rename(columns={"name":"Филиал","address":"Адрес","rating":"Рейтинг","review_count":"Отзывы",
-                                      "collected_at":"Проверено","status":"Статус"}),
-                     hide_index=True,use_container_width=True)
 
-elif page == "Динамика":
-    st.title("Динамика рейтингов")
+    st.title("📍 Список филиалов")
+    st.caption("Демонстрационные данные")
+
+    search = st.text_input("Поиск филиала")
+
+    filtered = branches[
+        branches["Филиал"].str.contains(
+            search, case=False
+        )
+    ]
+
+    st.dataframe(
+        filtered,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.divider()
+
+    selected = st.selectbox(
+        "Выберите филиал",
+        branches["Филиал"].tolist()
+    )
+
+    branch = branches[
+        branches["Филиал"] == selected
+    ].iloc[0]
+
+    a, b, c = st.columns(3)
+
+    a.metric("Рейтинг", f"{branch['Рейтинг']} ⭐")
+    b.metric("Отзывы", int(branch["Отзывы"]))
+    c.metric("Район", branch["Район"])
+
+
+# =========================
+# АНАЛИТИКА
+# =========================
+
+elif page == "Аналитика":
+
+    st.title("📈 Аналитика")
+
+    st.subheader("Сравнение рейтингов")
+
+    fig = px.bar(
+        branches,
+        x="Филиал",
+        y="Рейтинг",
+        color="Рейтинг",
+        color_continuous_scale="Blues",
+        text="Рейтинг"
+    )
+
+    fig.update_layout(
+        yaxis_range=[0, 5],
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        height=400
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.subheader("Количество отзывов")
+
+    fig2 = px.pie(
+        branches,
+        names="Филиал",
+        values="Отзывы",
+        hole=0.55
+    )
+
+    st.plotly_chart(fig2, use_container_width=True)
+
+
+# =========================
+# ИСТОРИЯ
+# =========================
+
+elif page == "История":
+
+    st.title("🕒 История изменений")
+
+    history = get_history()
+
     if history.empty:
-        st.info("График появится после первого успешного сбора.")
+        st.info("История пока пустая.")
     else:
-        h = history.copy()
-        h["collected_at"] = pd.to_datetime(h["collected_at"], errors="coerce")
-        h["rating"] = pd.to_numeric(h["rating"], errors="coerce")
-        names = sorted(h["name"].dropna().unique())
-        selected = st.multiselect("Филиалы", names, default=names[:min(8,len(names))])
-        subset = h[h["name"].isin(selected)].dropna(subset=["rating"])
-        if not subset.empty:
-            fig = px.line(subset,x="collected_at",y="rating",color="name",markers=True,
-                          hover_data=["address","review_count"])
-            fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",
-                              plot_bgcolor="rgba(0,0,0,0)",yaxis={"range":[0,5]},
-                              xaxis_title="Время проверки",yaxis_title="Рейтинг")
-            st.plotly_chart(fig,use_container_width=True)
-        else:
-            st.info("Пока нет числовых значений для выбранных филиалов.")
+        st.dataframe(
+            history,
+            use_container_width=True,
+            hide_index=True
+        )
 
-elif page == "Журнал изменений":
-    st.title("Журнал изменений")
-    st.caption("Изменения фиксируются при очередной проверке данных в 2ГИС.")
-    if changes.empty:
-        st.info("Изменений пока нет. После первой проверки система создаст исходную точку, а последующие проверки будут сравнивать значения.")
+        fig = px.line(
+            history,
+            x="date",
+            y="rating",
+            color="branch",
+            markers=True,
+            title="Изменение рейтинга"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+
+# =========================
+# ОТЗЫВЫ
+# =========================
+
+elif page == "Отзывы":
+
+    st.title("💬 Отзывы")
+
+    st.subheader("Добавить отзыв")
+
+    with st.form("review_form"):
+
+        branch = st.selectbox(
+            "Филиал",
+            branches["Филиал"].tolist()
+        )
+
+        rating = st.slider(
+            "Оценка",
+            1, 5, 5
+        )
+
+        comment = st.text_area(
+            "Текст отзыва"
+        )
+
+        submitted = st.form_submit_button(
+            "Сохранить отзыв"
+        )
+
+        if submitted:
+
+            if not comment.strip():
+                st.warning("Напишите текст отзыва.")
+            else:
+                with connect_db() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO reviews
+                        (branch, rating, comment, created_at)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (
+                            branch,
+                            rating,
+                            comment,
+                            datetime.now().strftime(
+                                "%d.%m.%Y %H:%M"
+                            )
+                        )
+                    )
+
+                st.success("Отзыв сохранён!")
+                st.rerun()
+
+    st.divider()
+
+    st.subheader("Все отзывы")
+
+    reviews = get_reviews()
+
+    if reviews.empty:
+        st.info("Пока нет отзывов.")
     else:
-        ch = changes.copy()
-        ch["detected_at"] = pd.to_datetime(ch["detected_at"], errors="coerce")
-        ch = ch.sort_values("detected_at", ascending=False)
-        types = ["Все"] + sorted(ch["field"].dropna().unique().tolist())
-        selected_type = st.selectbox("Тип изменения", types)
-        if selected_type != "Все":
-            ch = ch[ch["field"] == selected_type]
-        st.dataframe(ch[["detected_at","name","address","field","old_value","new_value","change"]]
-                     .rename(columns={"detected_at":"Обнаружено","name":"Филиал","address":"Адрес",
-                                      "field":"Что изменилось","old_value":"Было","new_value":"Стало",
-                                      "change":"Изменение"}),
-                     hide_index=True,use_container_width=True)
-        st.download_button("Скачать журнал CSV", ch.to_csv(index=False).encode("utf-8-sig"),
-                           "volna_changes.csv","text/csv")
+        st.dataframe(
+            reviews,
+            use_container_width=True,
+            hide_index=True
+        )
 
-else:
-    st.title("Настройки")
-    st.markdown("""
-**Ключ 2ГИС в Streamlit Secrets** (если используешь ручное обновление):
+st.divider()
 
-```toml
-TWOGIS_API_KEY = "ТВОЙ_КЛЮЧ"
-```
-
-**Ключ 2ГИС в GitHub Actions Secrets** (для фонового сбора):
-Repository → Settings → Secrets and variables → Actions → New repository secret
-
-Name: `TWOGIS_API_KEY`
-
-Value: твой ключ 2ГИС.
-
-Не вставляй ключ в исходный код или CSV.
-""")
-    st.markdown("**Список филиалов:** `data/branches.csv`")
-    st.markdown("[Официальная документация Streamlit по автообновлению](https://docs.streamlit.io/develop/api-reference/execution-flow/st.fragment)")
-    st.markdown("[Документация 2ГИС Places API](https://docs.2gis.com/en/api/search/places/overview)")
+st.caption(
+    "Review Monitor | Демонстрационная версия"
+)
