@@ -18,122 +18,280 @@ st.set_page_config(
 
 DB = Path(__file__).parent / "reviews.db"
 
-# =========================
-# ДИЗАЙН
-# =========================
+
+# ==========================================
+# ДИЗАЙН VOLNA ANALYTICS — DARK BLUE
+# ==========================================
 
 st.markdown("""
 <style>
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
-.stApp {
-    background: #f3f6fc;
-    font-family: 'Inter', sans-serif;
+:root {
+    --navy: #07152e;
+    --navy-light: #102b55;
+    --blue: #1769e0;
+    --blue-light: #e8f1ff;
+    --text: #142744;
+    --muted: #536783;
+    --border: #d9e4f2;
+    --white: #ffffff;
 }
 
-header[data-testid="stHeader"] {
-    background: transparent;
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif !important;
+}
+
+.stApp {
+    background: #edf3fb;
+    color: var(--text);
 }
 
 .block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-    max-width: 1600px;
+    max-width: 1650px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
 }
 
+/* ЗАГОЛОВКИ И ТЕКСТ */
+
+h1 {
+    color: #0a1c3b !important;
+    font-size: 34px !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.8px;
+}
+
+h2 {
+    color: #102b55 !important;
+    font-size: 27px !important;
+    font-weight: 800 !important;
+}
+
+h3 {
+    color: #153765 !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+}
+
+p, label, .stMarkdown {
+    color: #263d5d;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+small {
+    color: #536783 !important;
+}
+
+/* БОКОВАЯ ПАНЕЛЬ */
+
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #071936 0%, #102b55 100%);
+    background: linear-gradient(
+        180deg,
+        #06142c 0%,
+        #0b2144 55%,
+        #123568 100%
+    );
+    border-right: 1px solid #1d3d69;
 }
 
 section[data-testid="stSidebar"] * {
-    color: #ffffff;
+    color: #ffffff !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    color: #ffffff;
+    background: transparent;
+    border-radius: 9px;
+    padding: 9px 12px;
     font-size: 15px;
+    font-weight: 600;
 }
 
-h1, h2, h3 {
-    color: #102348;
-    font-weight: 750;
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #183b70;
 }
 
-p, label {
-    color: #344766;
+section[data-testid="stSidebar"] [data-testid="stButton"] button {
+    background: #1769e0;
+    color: white;
+    border: 1px solid #3987f5;
+    border-radius: 10px;
+    font-weight: 800;
+    min-height: 45px;
 }
+
+section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+    background: #3286f5;
+    border-color: #70adff;
+}
+
+/* КАРТОЧКИ ПОКАЗАТЕЛЕЙ */
 
 .metric-card {
-    background: white;
-    border: 1px solid #e4ebf5;
-    border-radius: 16px;
-    padding: 20px;
-    min-height: 130px;
-    box-shadow: 0 3px 12px rgba(20,50,90,.04);
+    background: #ffffff;
+    border: 1px solid #dce7f5;
+    border-left: 5px solid #1769e0;
+    border-radius: 15px;
+    padding: 22px;
+    min-height: 145px;
+    box-shadow: 0 5px 18px rgba(12, 39, 78, 0.07);
+    transition: 0.2s ease;
+}
+
+.metric-card:hover {
+    border-left-color: #3990ff;
+    box-shadow: 0 8px 24px rgba(12, 39, 78, 0.12);
 }
 
 .metric-title {
-    font-size: 13px;
-    color: #71819b;
-    font-weight: 600;
+    font-size: 14px;
+    color: #536783;
+    font-weight: 700;
 }
 
 .metric-value {
-    font-size: 29px;
-    font-weight: 800;
-    color: #102348;
-    margin-top: 10px;
+    font-size: 32px;
+    font-weight: 900;
+    color: #0b2852;
+    margin-top: 12px;
+    letter-spacing: -0.5px;
 }
 
 .metric-icon {
-    font-size: 25px;
+    font-size: 27px;
+    margin-bottom: 5px;
 }
+
+/* ПАНЕЛИ */
 
 .panel {
     background: white;
-    padding: 20px;
-    border: 1px solid #e4ebf5;
+    padding: 22px;
+    border: 1px solid var(--border);
     border-radius: 16px;
-    box-shadow: 0 3px 12px rgba(20,50,90,.04);
+    box-shadow: 0 4px 16px rgba(12, 39, 78, 0.06);
 }
 
-.stButton button {
-    background: #1478ed;
-    color: white;
+/* КНОПКИ */
+
+.stButton button,
+.stFormSubmitButton button {
+    background: #1769e0;
+    color: white !important;
     border: none;
-    border-radius: 9px;
-    font-weight: 600;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    min-height: 42px;
+    transition: 0.2s;
 }
 
-.stButton button:hover {
-    background: #0861c8;
-    color: white;
+.stButton button:hover,
+.stFormSubmitButton button:hover {
+    background: #0b4fb5;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(23, 105, 224, 0.25);
 }
+
+/* ТАБЛИЦЫ */
 
 div[data-testid="stDataFrame"] {
-    border: 1px solid #e4ebf5;
-    border-radius: 10px;
+    background: white;
+    border: 1px solid #d5e1f0;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
+div[data-testid="stDataFrame"] * {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
+}
+
+/* СТАНДАРТНЫЕ METRIC */
+
 [data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #e4ebf5;
-    padding: 16px;
-    border-radius: 13px;
+    background: #ffffff;
+    border: 1px solid #dce7f5;
+    border-radius: 14px;
+    padding: 17px;
+    box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
+}
+
+[data-testid="stMetricLabel"] {
+    color: #536783 !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
 }
 
 [data-testid="stMetricValue"] {
-    color: #102348;
+    color: #0b2852 !important;
+    font-size: 27px !important;
+    font-weight: 900 !important;
 }
 
-div[data-testid="stSelectbox"] {
-    border-radius: 10px;
+/* ПОЛЯ ВВОДА И СПИСКИ */
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: white !important;
+    color: #142744 !important;
+    border: 1px solid #cbd9eb !important;
+    border-radius: 9px !important;
+    font-size: 15px !important;
+}
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background: white;
+    border-color: #cbd9eb;
+    color: #142744;
+    border-radius: 9px;
+}
+
+.stSlider [data-testid="stTickBar"] {
+    color: #142744;
+}
+
+/* ГРАФИКИ */
+
+div[data-testid="stPlotlyChart"] {
+    background: white;
+    border: 1px solid #dce7f5;
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
+}
+
+/* РАЗДЕЛИТЕЛИ */
+
+hr {
+    border-color: #d7e2f0 !important;
+}
+
+/* ИНФОРМАЦИОННЫЕ СООБЩЕНИЯ */
+
+div[data-testid="stAlert"] {
+    border-radius: 11px;
+    font-weight: 600;
+}
+
+/* ССЫЛКИ */
+
+a {
+    color: #1769e0 !important;
+    font-weight: 700;
+}
+
+/* НИЖНЯЯ ПАНЕЛЬ */
+
+footer {
+    visibility: hidden;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
 
 
 # =========================
@@ -222,7 +380,7 @@ def get_history():
 # =========================
 
 with st.sidebar:
-    st.markdown("# 📊 Monitor")
+    st.markdown("# 📊 Volna Monitor")
     st.caption("Панель аналитики")
 
     st.divider()
