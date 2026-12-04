@@ -336,8 +336,6 @@ init_db()
 branches = pd.DataFrame(
  styled_df = branches.style.set_properties(
     subset=["Название_и_адрес"],
-    **{"color": "blue", "font-weight": "bold"}
-)
 st.dataframe(styled_df, use_container_width=True)
 ["Volna 4.8 216 оценок Улица Муканова, 34", "Юго-Восток", 4.8, 216],
 ["Volna 4.9 218 оценок Микрорайон Степной-3, ст2/5", "Юго-Восток", 4.9, 218],
@@ -361,6 +359,8 @@ st.dataframe(styled_df, use_container_width=True)
 ["Volna 4.2 98 оценок Улица Жекибаева, 144Б", "Сортировка", 4.2, 98],
 ["Volna 4.2 122 оценки 9-й микрорайон, 1/5", "Темиртау", 4.2, 122],
 ["Volna 3.2 59 оценок Проспект Республики, 8", "Темиртау", 3.2, 59],
+
+    
 def get_reviews():
     with connect_db() as conn:
         return pd.read_sql_query(
