@@ -55,6 +55,14 @@ st.markdown(
         color: #ffffff !important;
     }
 
+    section[data-testid="stSidebar"] a[kind="secondary"] {
+        background: #1769e0 !important;
+        border: 1px solid #3987f5 !important;
+        border-radius: 10px !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+
     .kpi-card {
         background: #ffffff;
         border: 1px solid #dce7f5;
@@ -405,6 +413,13 @@ elif page == "Филиалы":
     m2.metric("Оценок", int(row["Отзывы"]))
     m3.metric("Район / город", row["Район"])
 
+    gis_url = (
+        "https://2gis.kz/temirtau/search/Volna"
+        if row["Район"] == "Темиртау"
+        else "https://2gis.kz/karaganda/search/Volna"
+    )
+    st.link_button("🗺️ Открыть все филиалы Volna в 2ГИС", gis_url)
+
 
 elif page == "Аналитика":
     st.title("📈 Аналитика")
@@ -498,4 +513,4 @@ elif page == "Отзывы":
         st.dataframe(reviews, use_container_width=True, hide_index=True)
 
 st.divider()
-st.caption("Volna Monitor • Обновлённая версия")
+st.caption("Volna Monitor • Готовая сборка")
