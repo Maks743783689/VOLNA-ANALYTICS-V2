@@ -83,6 +83,7 @@ div[data-testid="stMetric"] {
 """, unsafe_allow_html=True)
 
 
+
 # =========================
 # БАЗА ДАННЫХ
 # =========================
@@ -90,8 +91,10 @@ div[data-testid="stMetric"] {
 def connect_db():
     return sqlite3.connect(DB)
 
+
 def init_db():
     with connect_db() as conn:
+
         conn.execute("""
         CREATE TABLE IF NOT EXISTS reviews (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,16 +105,18 @@ def init_db():
         )
         """)
 
-conn.execute("""
-CREATE TABLE IF NOT EXISTS history (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    branch TEXT,
-    rating REAL,
-    date TEXT
-)
-""")
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            branch TEXT,
+            rating REAL,
+            date TEXT
+        )
+        """)
+
 
 init_db()
+
 
 
 # =========================
