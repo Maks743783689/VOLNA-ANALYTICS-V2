@@ -218,8 +218,8 @@ footer {
 # БАЗА ДАННЫХ
 # =========================
 
-def init_db():
     with connect_db() as conn:
+        def init_db():
         conn.execute("""
         CREATE TABLE IF NOT EXISTS reviews (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
