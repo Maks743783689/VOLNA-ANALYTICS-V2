@@ -102,13 +102,14 @@ def init_db():
         )
         """)
 
-        conn.execute("""
-        CREATE TABLE IF NOT EXISTS history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            branch TEXT,
-            rating REAL,
-            date TEXT
-        """)
+conn.execute("""
+CREATE TABLE IF NOT EXISTS history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    branch TEXT,
+    rating REAL,
+    date TEXT
+)
+""")
 
 init_db()
 
