@@ -523,22 +523,52 @@ elif page == "Аналитика":
         text="Рейтинг"
     )
 
+    fig.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
+
     fig.update_layout(
-        yaxis_range=[0, 5],
+        yaxis_range=[0, 5.5],
         plot_bgcolor="white",
         paper_bgcolor="white",
-        height=450
+        height=520,
+        margin=dict(l=40, r=40, t=30, b=160),
+        xaxis=dict(
+            tickangle=-35,
+            tickfont=dict(color="#1769e0", size=11)
+        )
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Количество отзывов")
 
-    fig2 = px.pie(
-        branches,
-        names="Филиал",
-        values="Отзывы",
-        hole=0.55
+    reviews_sorted = branches.sort_values("Отзывы", ascending=True)
+
+    fig2 = px.bar(
+        reviews_sorted,
+        x="Отзывы",
+        y="Филиал",
+        orientation="h",
+        color="Отзывы",
+        color_continuous_scale="Blues",
+        text="Отзывы"
+    )
+
+    fig2.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
+
+    fig2.update_layout(
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        height=650,
+        margin=dict(l=40, r=60, t=30, b=40),
+        yaxis=dict(
+            tickfont=dict(color="#1769e0", size=11)
+        )
     )
 
     st.plotly_chart(fig2, use_container_width=True)
