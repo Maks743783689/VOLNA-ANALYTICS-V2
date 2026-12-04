@@ -17,6 +17,9 @@ collected_at,branch_id,name,address,place_id,rating,review_count,status,source
 ,branch_id,name,address,place_id,,0,Не найдено в 2ГИС,2GIS Places API
 ,branch_001,Филиал 1,"Караганда, 14-й микрорайон, 12",11822477302826750,4.7,14,OK,2GIS Places API
 ,branch_002,Филиал 2,"Караганда, улица Зелинского, 28/2",11822477302826651,5.0,5,OK,2GIS Places API
-2026-12-04T02:55:17+00:00,branch_id,name,address,place_id,,0,Не найдено в 2ГИС,2GIS Places API
-2026-12-04T02:55:17+00:00,branch_001,Филиал 1,"Караганда, 14-й микрорайон, 12",11822477302826750,4.7,14,OK,2GIS Places API
-2026-12-04T02:55:17+00:00,branch_002,Филиал 2,"Караганда, улица Зелинского, 28/2",11822477302826651,5.0,5,OK,2GIS Places API
+,branch_id,name,address,place_id,,0,Не найдено в 2ГИС,2GIS Places API
+,branch_001,Филиал 1,"Караганда, 14-й микрорайон, 12",11822477302826750,4.7,14,OK,2GIS Places API
+,branch_002,Филиал 2,"Караганда, улица Зелинского, 28/2",11822477302826651,5.0,5,OK,2GIS Places API
+2026-12-04T04:06:24+00:00,branch_id,name,address,place_id,,0,Не найдено в 2ГИС,2GIS Places API
+2026-12-04T04:06:24+00:00,branch_001,Филиал 1,"Караганда, 14-й микрорайон, 12",11822477302826750,4.7,14,OK,2GIS Places API
+2026-12-04T04:06:24+00:00,branch_002,Филиал 2,"Караганда, улица Зелинского, 28/2",11822477302826651,5.0,5,OK,2GIS Places API
