@@ -1,252 +1,156 @@
-import streamlit as st
-import pandas as pd
 import sqlite3
-import plotly.express as px
 from datetime import datetime
 from pathlib import Path
 
-# =========================
-# НАСТРОЙКИ
-# =========================
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 
 st.set_page_config(
     page_title="Volna Monitor",
     page_icon="📊",
-    layout="wide"
+    layout="wide",
 )
 
-DB = Path(__file__).parent / "reviews.db"
+DB_PATH = Path(__file__).parent / "reviews.db"
+
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif !important;
+    }
+
+    .stApp {
+        background: #edf3fb;
+        color: #142744;
+    }
+
+    .block-container {
+        max-width: 1650px;
+        padding-top: 1.8rem;
+        padding-bottom: 3rem;
+    }
+
+    h1 {
+        color: #0a1c3b !important;
+        font-size: 32px !important;
+        font-weight: 900 !important;
+        letter-spacing: -0.7px;
+    }
+
+    h2, h3 {
+        color: #102b55 !important;
+        font-weight: 800 !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #06142c 0%, #0b2144 55%, #123568 100%);
+        border-right: 1px solid #1d3d69;
+    }
+
+    section[data-testid="stSidebar"] * {
+        color: #ffffff !important;
+    }
+
+    .kpi-card {
+        background: #ffffff;
+        border: 1px solid #dce7f5;
+        border-top: 4px solid #1769e0;
+        border-radius: 15px;
+        padding: 18px 20px;
+        box-shadow: 0 5px 18px rgba(12, 39, 78, 0.06);
+    }
+
+    .kpi-label {
+        font-size: 13px;
+        color: #536783;
+        font-weight: 700;
+    }
+
+    .kpi-val {
+        font-size: 29px;
+        font-weight: 900;
+        color: #0b2852;
+        margin-top: 6px;
+    }
+
+    .kpi-sub {
+        font-size: 12px;
+        color: #1769e0;
+        font-weight: 700;
+        margin-top: 4px;
+    }
+
+    .stButton button, .stFormSubmitButton button {
+        background: #1769e0;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 10px;
+        font-weight: 800;
+        min-height: 42px;
+    }
+
+    .stButton button:hover, .stFormSubmitButton button:hover {
+        background: #0b4fb5;
+    }
+
+    div[data-testid="stDataFrame"], div[data-testid="stPlotlyChart"] {
+        background: #ffffff;
+        border: 1px solid #dce7f5;
+        border-radius: 14px;
+        padding: 6px;
+        box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
+    }
+
+    footer {
+        visibility: hidden;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
-# ==========================================
-# ДИЗАЙН VOLNA ANALYTICS — ОБНОВЛЁННЫЙ
-# ==========================================
-
-st.markdown("""
-<style>
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
-:root {
-    --navy: #07152e;
-    --navy-light: #102b55;
-    --blue: #1769e0;
-    --blue-light: #e8f1ff;
-    --text: #142744;
-    --muted: #536783;
-    --border: #d9e4f2;
-    --white: #ffffff;
-}
-
-html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif !important;
-}
-
-.stApp {
-    background: #edf3fb;
-    color: var(--text);
-}
-
-.block-container {
-    max-width: 1650px;
-    padding-top: 1.8rem;
-    padding-bottom: 3rem;
-}
-
-h1 {
-    color: #0a1c3b !important;
-    font-size: 32px !important;
-    font-weight: 900 !important;
-    letter-spacing: -0.7px;
-    margin-bottom: 0.2rem !important;
-}
-
-h2 {
-    color: #102b55 !important;
-    font-size: 24px !important;
-    font-weight: 800 !important;
-}
-
-h3 {
-    color: #153765 !important;
-    font-size: 19px !important;
-    font-weight: 800 !important;
-}
-
-p, label, .stMarkdown {
-    color: #263d5d;
-    font-size: 15px;
-    font-weight: 500;
-}
-
-small {
-    color: #536783 !important;
-}
-
-/* БОКОВАЯ ПАНЕЛЬ */
-
-section[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg,
-        #06142c 0%,
-        #0b2144 55%,
-        #123568 100%
-    );
-    border-right: 1px solid #1d3d69;
-}
-
-section[data-testid="stSidebar"] * {
-    color: #ffffff !important;
-}
-
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    background: transparent;
-    border-radius: 9px;
-    padding: 9px 12px;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: #183b70;
-}
-
-/* КАРТОЧКИ ПОКАЗАТЕЛЕЙ */
-
-.kpi-card {
-    background: #ffffff;
-    border: 1px solid #dce7f5;
-    border-top: 4px solid #1769e0;
-    border-radius: 15px;
-    padding: 18px 20px;
-    box-shadow: 0 5px 18px rgba(12, 39, 78, 0.06);
-}
-
-.kpi-label {
-    font-size: 13px;
-    color: #536783;
-    font-weight: 700;
-}
-
-.kpi-val {
-    font-size: 29px;
-    font-weight: 900;
-    color: #0b2852;
-    margin-top: 6px;
-}
-
-.kpi-sub {
-    font-size: 12px;
-    color: #1769e0;
-    font-weight: 700;
-    margin-top: 4px;
-}
-
-/* КНОПКИ */
-
-.stButton button,
-.stFormSubmitButton button {
-    background: #1769e0;
-    color: white !important;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 800;
-    min-height: 42px;
-}
-
-.stButton button:hover,
-.stFormSubmitButton button:hover {
-    background: #0b4fb5;
-    color: white !important;
-}
-
-/* ТАБЛИЦЫ */
-
-div[data-testid="stDataFrame"] {
-    background: white;
-    border: 1px solid #d5e1f0;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-div[data-testid="stDataFrame"] * {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 14px !important;
-}
-
-/* ПОЛЯ ВВОДА */
-
-.stTextInput input,
-.stTextArea textarea,
-.stNumberInput input {
-    background: white !important;
-    color: #142744 !important;
-    border: 1px solid #cbd9eb !important;
-    border-radius: 9px !important;
-    font-size: 15px !important;
-}
-
-.stSelectbox div[data-baseweb="select"] > div {
-    background: white;
-    border-color: #cbd9eb;
-    color: #142744;
-    border-radius: 9px;
-}
-
-div[data-testid="stPlotlyChart"] {
-    background: white;
-    border: 1px solid #dce7f5;
-    border-radius: 14px;
-    padding: 8px;
-    box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
-}
-
-hr {
-    border-color: #d7e2f0 !important;
-}
-
-footer {
-    visibility: hidden;
-}
-
-</style>
-""", unsafe_allow_html=True)
+def connect_db():
+    return sqlite3.connect(DB_PATH)
 
 
-# =========================
-# БАЗА ДАННЫХ
-# =========================
-
+def init_db():
     with connect_db() as conn:
-        def init_db():
-        conn.execute("""
-        CREATE TABLE IF NOT EXISTS reviews (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            branch TEXT,
-            rating INTEGER,
-            comment TEXT,
-            created_at TEXT
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch TEXT,
+                rating INTEGER,
+                comment TEXT,
+                created_at TEXT
+            )
+            """
         )
-        """)
 
         cols = [row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()]
         if cols and ("old_rating" not in cols or "new_rating" not in cols):
             conn.execute("DROP TABLE history")
 
-        conn.execute("""
-        CREATE TABLE IF NOT EXISTS history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            branch TEXT,
-            old_rating REAL,
-            new_rating REAL,
-            date TEXT
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch TEXT,
+                old_rating REAL,
+                new_rating REAL,
+                date TEXT
+            )
+            """
         )
-        """)
 
-        cur = conn.execute("SELECT COUNT(*) FROM history")
-        if cur.fetchone()[0] == 0:
-            seed_history = [
+        count = conn.execute("SELECT COUNT(*) FROM history").fetchone()[0]
+        if count == 0:
+            seed = [
                 ("Улица Гоголя, 64", 4.1, 4.2, "01.12.2026"),
                 ("Проспект Нуркена Абдирова, 19", 4.9, 5.0, "02.12.2026"),
                 ("Улица Ерубаева, 27", 4.3, 4.2, "02.12.2026"),
@@ -255,15 +159,37 @@ footer {
             ]
             conn.executemany(
                 "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
-                seed_history
+                seed,
             )
 
 
-# =========================
-# ДАННЫЕ ФИЛИАЛОВ
-# =========================
+def get_reviews():
+    try:
+        with connect_db() as conn:
+            return pd.read_sql_query("SELECT * FROM reviews ORDER BY id DESC", conn)
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "created_at"])
 
-branches_data = [
+
+def get_history():
+    try:
+        with connect_db() as conn:
+            return pd.read_sql_query("SELECT * FROM history ORDER BY id DESC", conn)
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "old_rating", "new_rating", "date"])
+
+
+def add_review(branch: str, rating: int, comment: str):
+    with connect_db() as conn:
+        conn.execute(
+            "INSERT INTO reviews (branch, rating, comment, created_at) VALUES (?, ?, ?, ?)",
+            (branch, int(rating), comment.strip(), datetime.now().strftime("%d.%m.%Y %H:%M")),
+        )
+
+
+init_db()
+
+BRANCHES_RAW = [
     ["Volna 4.8 216 оценок Улица Муканова, 34", "Улица Муканова, 34", "Юго-Восток", 4.8, 216],
     ["Volna 4.9 218 оценок Микрорайон Степной-3, ст2/5", "Микрорайон Степной-3, ст2/5", "Юго-Восток", 4.9, 218],
     ["Volna 4.7 242 оценки БЦ Office 33, проспект Строителей, 33", "БЦ Office 33, пр. Строителей, 33", "Юго-Восток", 4.7, 242],
@@ -289,77 +215,46 @@ branches_data = [
 ]
 
 branches = pd.DataFrame(
-    branches_data,
-    columns=["Филиал", "Адрес", "Район", "Рейтинг", "Отзывы"]
+    BRANCHES_RAW,
+    columns=["Филиал", "Адрес", "Район", "Рейтинг", "Отзывы"],
 )
 
 
-def style_branches_df(df: pd.DataFrame):
+def style_branch_col(df: pd.DataFrame):
+    if "Филиал" not in df.columns:
+        return df
     return df.style.map(
         lambda _: "color: #1769e0; font-weight: bold;",
-        subset=["Филиал"]
+        subset=["Филиал"],
     )
 
-
-def get_reviews():
-    with connect_db() as conn:
-        return pd.read_sql_query(
-            "SELECT * FROM reviews ORDER BY id DESC",
-            conn
-        )
-
-
-def get_history():
-    with connect_db() as conn:
-        return pd.read_sql_query(
-            "SELECT * FROM history ORDER BY id DESC",
-            conn
-        )
-
-
-# =========================
-# БОКОВОЕ МЕНЮ
-# =========================
 
 with st.sidebar:
     st.markdown("# 📊 VOLNA")
     st.caption("Мониторинг филиалов")
-
     st.divider()
-
     page = st.radio(
         "НАВИГАЦИЯ",
-        [
-            "Главная",
-            "Филиалы",
-            "Аналитика",
-            "История",
-            "Отзывы"
-        ]
+        ["Главная", "Филиалы", "Аналитика", "История", "Отзывы"],
     )
-
     st.divider()
     st.caption("Караганда • Темиртау")
 
 
-# =========================
-# ГЛАВНАЯ (ОБНОВЛЁННАЯ СЕТКА)
-# =========================
-
 if page == "Главная":
-
-    top_left, top_right = st.columns([3, 1])
-    with top_left:
+    left_h, right_f = st.columns([3, 1])
+    with left_h:
         st.title("VOLNA ANALYTICS")
         st.caption("Мониторинг точек и рейтингов • Караганда и Темиртау")
-    with top_right:
+    with right_f:
         selected_zone = st.selectbox(
             "Район / город",
-            ["Все локации"] + sorted(branches["Район"].unique().tolist())
+            ["Все локации"] + sorted(branches["Район"].unique().tolist()),
         )
 
     df_view = (
-        branches if selected_zone == "Все локации"
+        branches
+        if selected_zone == "Все локации"
         else branches[branches["Район"] == selected_zone]
     )
 
@@ -369,31 +264,28 @@ if page == "Главная":
     high_pts = int((df_view["Рейтинг"] >= 4.7).sum()) if total_pts else 0
     high_pct = (high_pts / total_pts * 100) if total_pts else 0.0
 
-    # Верхний ряд: 4 KPI-карточки
     k1, k2, k3, k4 = st.columns(4)
     k1.markdown(
         f'<div class="kpi-card"><div class="kpi-label">Всего точек</div><div class="kpi-val">{total_pts}</div><div class="kpi-sub">{selected_zone}</div></div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
     k2.markdown(
         f'<div class="kpi-card"><div class="kpi-label">Средний рейтинг</div><div class="kpi-val">{avg_rt:.2f}</div><div class="kpi-sub">По шкале до 5.0</div></div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
     k3.markdown(
         f'<div class="kpi-card"><div class="kpi-label">Всего оценок</div><div class="kpi-val">{total_rev}</div><div class="kpi-sub">Суммарно по выборке</div></div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
     k4.markdown(
         f'<div class="kpi-card"><div class="kpi-label">Рейтинг ≥ 4.7</div><div class="kpi-val">{high_pct:.1f}%</div><div class="kpi-sub">{high_pts} из {total_pts} точек</div></div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     st.write("")
 
-    # Средний ряд: график по районам + сводка по локациям
-    mid_left, mid_right = st.columns([1.3, 1])
-
-    with mid_left:
+    mid_l, mid_r = st.columns([1.3, 1])
+    with mid_l:
         st.subheader("Средний рейтинг по районам и городам")
         zone_stats = (
             branches.groupby("Район", as_index=False)
@@ -409,7 +301,7 @@ if page == "Главная":
             orientation="h",
             color="Средний_рейтинг",
             color_continuous_scale="Blues",
-            text="Средний_рейтинг"
+            text="Средний_рейтинг",
         )
         fig_zone.update_traces(textposition="outside", cliponaxis=False)
         fig_zone.update_layout(
@@ -418,32 +310,31 @@ if page == "Главная":
             paper_bgcolor="white",
             height=340,
             margin=dict(l=20, r=40, t=20, b=30),
-            yaxis=dict(tickfont=dict(color="#1769e0", size=12))
+            yaxis=dict(tickfont=dict(color="#1769e0", size=12)),
         )
         st.plotly_chart(fig_zone, use_container_width=True)
 
-    with mid_right:
+    with mid_r:
         st.subheader("Разбивка по локациям")
-        zone_table = (
-            branches.groupby("Район", as_index=False)
-            .agg(Точек=("Адрес", "count"), Ср_оценка=("Рейтинг", "mean"), Оценок=("Отзывы", "sum"))
+        zone_table = branches.groupby("Район", as_index=False).agg(
+            Точек=("Адрес", "count"),
+            Ср_оценка=("Рейтинг", "mean"),
+            Оценок=("Отзывы", "sum"),
         )
         zone_table["Ср_оценка"] = zone_table["Ср_оценка"].round(2)
         st.dataframe(zone_table, use_container_width=True, hide_index=True, height=340)
 
-    # Нижний ряд: ТОП филиалов + Последние изменения
-    bot_left, bot_right = st.columns([1.15, 1])
-
-    with bot_left:
+    bot_l, bot_r = st.columns([1.15, 1])
+    with bot_l:
         st.subheader("ТОП точек по рейтингу")
         top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
         st.dataframe(
-            style_branches_df(top_df[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
+            style_branch_col(top_df[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
             use_container_width=True,
-            hide_index=True
+            hide_index=True,
         )
 
-    with bot_right:
+    with bot_r:
         st.subheader("Последние изменения рейтинга")
         hist = get_history()
         if hist.empty:
@@ -457,28 +348,26 @@ if page == "Главная":
                         "branch": "Точка",
                         "old_rating": "Было",
                         "new_rating": "Стало",
-                        "date": "Дата"
+                        "date": "Дата",
                     }
                 ),
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
             )
 
 
-# =========================
-# ФИЛИАЛЫ
-# =========================
-
 elif page == "Филиалы":
-
     st.title("📍 Список филиалов")
     st.caption("Караганда и Темиртау")
 
-    col_f1, col_f2 = st.columns([2, 1])
-    with col_f1:
-        search = st.text_input("Поиск по названию или адресу")
-    with col_f2:
-        zone_filter = st.selectbox("Район / город", ["Все"] + sorted(branches["Район"].unique().tolist()))
+    c1, c2 = st.columns([2, 1])
+    with c1:
+        search = st.text_input("Поиск по филиалу или району")
+    with c2:
+        zone_filter = st.selectbox(
+            "Район / город",
+            ["Все"] + sorted(branches["Район"].unique().tolist()),
+        )
 
     filtered = branches.copy()
     if zone_filter != "Все":
@@ -490,29 +379,23 @@ elif page == "Филиалы":
         ]
 
     st.dataframe(
-        style_branches_df(filtered[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
+        style_branch_col(filtered[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
 
     st.divider()
-
     options = branches["Филиал"].tolist()
     selected = st.selectbox("Карточка точки", options)
     row = branches[branches["Филиал"] == selected].iloc[0]
 
-    a, b, c = st.columns(3)
-    a.metric("Рейтинг", f"{row['Рейтинг']} ⭐")
-    b.metric("Оценок", int(row["Отзывы"]))
-    c.metric("Район / город", row["Район"])
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Рейтинг", f"{row['Рейтинг']} ⭐")
+    m2.metric("Оценок", int(row["Отзывы"]))
+    m3.metric("Район / город", row["Район"])
 
-
-# =========================
-# АНАЛИТИКА
-# =========================
 
 elif page == "Аналитика":
-
     st.title("📈 Аналитика")
 
     st.subheader("Рейтинги по точкам")
@@ -523,7 +406,7 @@ elif page == "Аналитика":
         orientation="h",
         color="Рейтинг",
         color_continuous_scale="Blues",
-        text="Рейтинг"
+        text="Рейтинг",
     )
     fig.update_traces(textposition="outside", cliponaxis=False)
     fig.update_layout(
@@ -532,7 +415,7 @@ elif page == "Аналитика":
         paper_bgcolor="white",
         height=680,
         margin=dict(l=20, r=40, t=20, b=30),
-        yaxis=dict(tickfont=dict(color="#1769e0", size=11))
+        yaxis=dict(tickfont=dict(color="#1769e0", size=11)),
     )
     st.plotly_chart(fig, use_container_width=True)
 
@@ -544,7 +427,7 @@ elif page == "Аналитика":
         orientation="h",
         color="Отзывы",
         color_continuous_scale="Blues",
-        text="Отзывы"
+        text="Отзывы",
     )
     fig2.update_traces(textposition="outside", cliponaxis=False)
     fig2.update_layout(
@@ -552,17 +435,12 @@ elif page == "Аналитика":
         paper_bgcolor="white",
         height=680,
         margin=dict(l=20, r=50, t=20, b=30),
-        yaxis=dict(tickfont=dict(color="#1769e0", size=11))
+        yaxis=dict(tickfont=dict(color="#1769e0", size=11)),
     )
     st.plotly_chart(fig2, use_container_width=True)
 
 
-# =========================
-# ИСТОРИЯ
-# =========================
-
 elif page == "История":
-
     st.title("🕒 История изменений")
     history = get_history()
 
@@ -570,28 +448,22 @@ elif page == "История":
         st.info("История пока пустая.")
     else:
         st.dataframe(history, use_container_width=True, hide_index=True)
-
         fig = px.line(
             history,
             x="date",
             y="new_rating",
             color="branch",
             markers=True,
-            title="Динамика рейтингов по записям"
+            title="Динамика рейтингов по записям",
         )
         st.plotly_chart(fig, use_container_width=True)
 
 
-# =========================
-# ОТЗЫВЫ
-# =========================
-
 elif page == "Отзывы":
-
     st.title("💬 Отзывы")
     st.subheader("Добавить отзыв")
 
-    with st.form("review_form"):
+    with st.form("review_form", clear_on_submit=True):
         branch = st.selectbox("Филиал", branches["Филиал"].tolist())
         rating = st.slider("Оценка", 1, 5, 5)
         comment = st.text_area("Текст отзыва")
@@ -601,19 +473,7 @@ elif page == "Отзывы":
             if not comment.strip():
                 st.warning("Напишите текст отзыва.")
             else:
-                with connect_db() as conn:
-                    conn.execute(
-                        """
-                        INSERT INTO reviews (branch, rating, comment, created_at)
-                        VALUES (?, ?, ?, ?)
-                        """,
-                        (
-                            branch,
-                            rating,
-                            comment.strip(),
-                            datetime.now().strftime("%d.%m.%Y %H:%M")
-                        )
-                    )
+                add_review(branch, rating, comment)
                 st.success("Отзыв сохранён!")
                 st.rerun()
 
@@ -627,4 +487,4 @@ elif page == "Отзывы":
         st.dataframe(reviews, use_container_width=True, hide_index=True)
 
 st.divider()
-st.caption("Volna Monitor • Версия с изменениями")
+st.caption("Volna Monitor • Обновлённая версия")
