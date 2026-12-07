@@ -1,0 +1,39 @@
+name: Daily 2GIS Reviews Sync
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # Каждый день в 04:00 UTC (09:00 по времени Караганды)
+  workflow_dispatch: # Позволяет запускать вручную из вкладки Actions
+
+permissions:
+  contents: write
+
+jobs:
+  sync-reviews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Fetch 2GIS reviews
+        run: python fetch_2gis_reviews.py
+
+      - name: Commit updated daily_reviews.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daily_reviews.json
+          if git diff --staged --quiet; then
+            echo "No changes in daily_reviews.json"
+          else
+            git commit -m "chore: update daily 2GIS reviews"
+            git push
+          fi
