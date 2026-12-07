@@ -151,9 +151,9 @@ st.markdown(
         --bad-bg: rgba(244, 63, 94, 0.2);
     }}
 
-    html, body, .stApp, [data-testid="stAppViewContainer"] {{
-        font-family: {FONT_STACK} !important;
-        color: #f8fafc !important;
+    body, .stApp, [data-testid="stAppViewContainer"] {{
+        font-family: {FONT_STACK};
+        color: #f8fafc;
         -webkit-font-smoothing: antialiased;
     }}
 
@@ -162,8 +162,8 @@ st.markdown(
             radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.22) 0%, transparent 38%),
             radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.24) 0%, transparent 42%),
             radial-gradient(circle at 50% 92%, rgba(6, 182, 212, 0.16) 0%, transparent 45%),
-            linear-gradient(160deg, #050b1a 0%, #0a1631 48%, #071226 100%) !important;
-        background-attachment: fixed !important;
+            linear-gradient(160deg, #050b1a 0%, #0a1631 48%, #071226 100%);
+        background-attachment: fixed;
     }}
 
     .block-container {{
@@ -173,7 +173,7 @@ st.markdown(
     }}
 
     h1, h2, h3 {{
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
         letter-spacing: -0.02em;
     }}
 
@@ -202,7 +202,7 @@ st.markdown(
     [data-testid="stCaptionContainer"] p,
     [data-testid="stCaptionContainer"] {{
         color: #94a3b8 !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
     }}
 
     section[data-testid="stSidebar"] {{
@@ -212,9 +212,9 @@ st.markdown(
 
     section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
     section[data-testid="stSidebar"] label,
-    section[data-testid="stSidebar"] span {{
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {{
         color: #f1f5f9 !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
     }}
 
     .brand-card {{
@@ -232,7 +232,7 @@ st.markdown(
         font-family: {FONT_STACK};
         font-size: 21px;
         font-weight: 800;
-        color: #ffffff !important;
+        color: #ffffff;
     }}
 
     .brand-pulse {{
@@ -279,13 +279,13 @@ st.markdown(
         border-color: rgba(56, 189, 248, 0.35) !important;
         border-radius: 12px !important;
         color: #ffffff !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
     }}
 
     label, .stSelectbox label, .stTextInput label, .stTextArea label, .stSlider label {{
         color: #e2e8f0 !important;
         font-weight: 600 !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
     }}
 
     .kpi-card {{
@@ -471,7 +471,7 @@ st.markdown(
     [data-testid="stMetricLabel"] p,
     [data-testid="stMetricLabel"] div {{
         color: #94a3b8 !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
         font-size: 13px !important;
         font-weight: 700 !important;
     }}
@@ -479,7 +479,7 @@ st.markdown(
     [data-testid="stMetricValue"],
     [data-testid="stMetricValue"] div {{
         color: #ffffff !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
         font-size: 28px !important;
         font-weight: 800 !important;
     }}
@@ -492,19 +492,19 @@ st.markdown(
         color: #ffffff !important;
         border: 1px solid rgba(125, 211, 252, 0.55) !important;
         border-radius: 12px !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
         font-weight: 700 !important;
         font-size: 13.5px !important;
         min-height: 40px;
         box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
     }}
 
-    .stButton > button *,
-    .stFormSubmitButton > button *,
-    [data-testid="stLinkButton"] > a *,
-    a[data-testid="stLinkButton"] * {{
+    .stButton > button p,
+    .stFormSubmitButton > button p,
+    [data-testid="stLinkButton"] > a p,
+    a[data-testid="stLinkButton"] p {{
         color: #ffffff !important;
-        font-family: {FONT_STACK} !important;
+        font-family: {FONT_STACK};
     }}
 
     .stButton > button:hover,
@@ -514,6 +514,25 @@ st.markdown(
         background: linear-gradient(90deg, #0ea5e9 0%, #3b82f6 100%) !important;
         border-color: #ffffff !important;
         color: #ffffff !important;
+    }}
+
+    /* Защита иконок Material от перезаписи шрифта (убирает keyboard_double_arrow_...) */
+    [data-testid="stIconMaterial"],
+    [data-testid="stSidebarCollapseButton"] span,
+    [data-testid="collapsedControl"] span,
+    .material-symbols-rounded,
+    .material-symbols-outlined,
+    .material-icons {{
+        font-family: "Material Symbols Rounded", "Material Symbols Outlined", "Material Icons" !important;
+        font-variant-ligatures: normal !important;
+    }}
+
+    [data-testid="collapsedControl"],
+    [data-testid="stSidebarCollapseButton"] button {{
+        background: rgba(15, 28, 56, 0.92) !important;
+        border: 1px solid rgba(56, 189, 248, 0.35) !important;
+        border-radius: 10px !important;
+        color: #7dd3fc !important;
     }}
 
     hr {{
