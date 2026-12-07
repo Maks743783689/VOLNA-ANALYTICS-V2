@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="Volna Monitor",
@@ -18,6 +19,95 @@ st.set_page_config(
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "reviews.db"
 DAILY_REVIEWS_PATH = BASE_DIR / "daily_reviews.json"
+
+TABLE_CSS = """
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #e2e8f0;
+    }
+    .volna-table-wrap {
+        background: rgba(15, 28, 56, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+    }
+    .volna-table-scroll {
+        max-height: 430px;
+        overflow-y: auto;
+    }
+    .volna-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+    }
+    .volna-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: linear-gradient(90deg, #0d1d3d 0%, #132852 100%);
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .volna-table tbody tr {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .volna-table tbody tr:nth-child(even) {
+        background: rgba(255, 255, 255, 0.02);
+    }
+    .volna-table tbody tr:hover {
+        background: rgba(56, 189, 248, 0.12);
+    }
+    .volna-table td {
+        padding: 11px 14px;
+        color: #e2e8f0;
+        vertical-align: middle;
+    }
+    .cell-main { font-weight: 700; color: #ffffff; }
+    .cell-num { font-variant-numeric: tabular-nums; font-weight: 700; color: #f1f5f9; white-space: nowrap; }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .badge-good { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .badge-bad  { background: rgba(244, 63, 94, 0.16);  color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.35); }
+    .badge-zone { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
+    .bar-track {
+        width: 76px;
+        height: 7px;
+        background: rgba(148, 163, 184, 0.18);
+        border-radius: 999px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 7px;
+    }
+    .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+    }
+</style>
+"""
 
 st.markdown(
     """
@@ -47,7 +137,6 @@ st.markdown(
         color: var(--ink) !important;
     }
 
-    /* Красивый многослойный градиентный фон */
     .stApp {
         background:
             radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.22) 0%, transparent 38%),
@@ -63,7 +152,6 @@ st.markdown(
         padding-bottom: 3rem;
     }
 
-    /* Заголовки */
     h1, h2, h3 {
         font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
         letter-spacing: -0.02em;
@@ -91,7 +179,6 @@ st.markdown(
         margin-bottom: 0.6rem !important;
     }
 
-    /* Сайдбар */
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, rgba(6, 13, 31, 0.96) 0%, rgba(11, 24, 52, 0.96) 100%) !important;
         border-right: 1px solid rgba(56, 189, 248, 0.18) !important;
@@ -171,7 +258,6 @@ st.markdown(
         border-color: #38bdf8 !important;
     }
 
-    /* Инпуты и селекты */
     div[data-baseweb="select"] > div,
     div[data-baseweb="input"] > div,
     div[data-baseweb="textarea"] > div {
@@ -186,7 +272,6 @@ st.markdown(
         font-weight: 600 !important;
     }
 
-    /* KPI карточки */
     .kpi-card {
         position: relative;
         overflow: hidden;
@@ -251,73 +336,6 @@ st.markdown(
         margin-top: 6px;
     }
 
-    /* Стилизованные красивые таблички */
-    .volna-table-wrap {
-        background: var(--card-bg);
-        border: 1px solid var(--card-border);
-        border-radius: 18px;
-        overflow: hidden;
-        box-shadow: 0 12px 32px rgba(2, 6, 23, 0.42);
-        backdrop-filter: blur(12px);
-    }
-
-    .volna-table-scroll {
-        max-height: 460px;
-        overflow-y: auto;
-    }
-
-    .volna-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13.5px;
-    }
-
-    .volna-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        background: linear-gradient(90deg, #0d1d3d 0%, #132852 100%);
-        color: #7dd3fc;
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-        padding: 13px 16px;
-        text-align: left;
-        border-bottom: 1px solid rgba(56, 189, 248, 0.28);
-    }
-
-    .volna-table tbody tr {
-        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-        transition: background 0.15s ease;
-    }
-
-    .volna-table tbody tr:nth-child(even) {
-        background: rgba(255, 255, 255, 0.02);
-    }
-
-    .volna-table tbody tr:hover {
-        background: rgba(56, 189, 248, 0.11);
-    }
-
-    .volna-table td {
-        padding: 12px 16px;
-        color: #e2e8f0;
-        vertical-align: middle;
-    }
-
-    .cell-main {
-        font-weight: 700;
-        color: #ffffff;
-    }
-
-    .cell-num {
-        font-variant-numeric: tabular-nums;
-        font-weight: 700;
-        color: #f1f5f9;
-    }
-
-    /* Бейджи и прогресс-бары в таблицах */
     .badge {
         display: inline-flex;
         align-items: center;
@@ -334,24 +352,6 @@ st.markdown(
     .badge-bad  { background: var(--bad-bg);  color: var(--bad);  border: 1px solid rgba(251, 113, 133, 0.35); }
     .badge-zone { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
 
-    .bar-track {
-        width: 90px;
-        height: 7px;
-        background: rgba(148, 163, 184, 0.18);
-        border-radius: 999px;
-        overflow: hidden;
-        display: inline-block;
-        vertical-align: middle;
-        margin-right: 8px;
-    }
-
-    .bar-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #38bdf8, #818cf8);
-    }
-
-    /* Карточка точки и отзывов */
     .glass-panel {
         background: var(--card-bg);
         border: 1px solid var(--card-border);
@@ -389,7 +389,6 @@ st.markdown(
         margin: 8px 0 0 0;
     }
 
-    /* Графики Plotly */
     div[data-testid="stPlotlyChart"] {
         background: var(--card-bg);
         border: 1px solid var(--card-border);
@@ -398,7 +397,6 @@ st.markdown(
         box-shadow: 0 10px 28px rgba(2, 6, 23, 0.4);
     }
 
-    /* Метрики Streamlit */
     div[data-testid="stMetric"] {
         background: var(--card-bg);
         border: 1px solid var(--card-border);
@@ -406,7 +404,6 @@ st.markdown(
         padding: 14px 18px;
     }
 
-    /* Кнопки */
     .stButton > button, .stFormSubmitButton > button {
         background: linear-gradient(90deg, #0284c7 0%, #2563eb 100%) !important;
         color: #ffffff !important;
@@ -532,6 +529,14 @@ def add_review(branch: str, rating: int, comment: str, source: str = "Вручн
         )
 
 
+def add_history_entry(branch: str, old_rating: float, new_rating: float, dt_str: str):
+    with connect_db() as conn:
+        conn.execute(
+            "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
+            (branch, float(old_rating), float(new_rating), dt_str.strip()),
+        )
+
+
 init_db()
 
 if "daily_refresh_counter" not in st.session_state:
@@ -584,7 +589,17 @@ def delta_badge(diff: float) -> str:
     return '<span class="badge badge-zone">0.0</span>'
 
 
-def render_branches_table(df: pd.DataFrame, max_reviews: int = 280):
+def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
+    full_html = (
+        f"<!DOCTYPE html><html><head>{TABLE_CSS}</head><body>"
+        f'<div class="volna-table-wrap"><div class="volna-table-scroll" style="max-height:{height - 16}px;">'
+        f'<table class="volna-table"><thead>{thead_html}</thead><tbody>{"".join(rows_html)}</tbody></table>'
+        f"</div></div></body></html>"
+    )
+    components.html(full_html, height=height, scrolling=False)
+
+
+def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 380):
     rows_html = []
     for idx, (_, r) in enumerate(df.iterrows(), start=1):
         addr = html.escape(str(r["Адрес"]))
@@ -593,43 +608,22 @@ def render_branches_table(df: pd.DataFrame, max_reviews: int = 280):
         rev = int(r["Отзывы"])
         pct = min(100, int(rev / max(max_reviews, 1) * 100))
         rows_html.append(
-            f"""
-            <tr>
-                <td class="cell-num" style="color:#64748b; width:42px;">{idx}</td>
-                <td class="cell-main">{addr}</td>
-                <td><span class="badge badge-zone">{zone}</span></td>
-                <td>{rating_badge(rt)}</td>
-                <td class="cell-num">
-                    <div class="bar-track"><div class="bar-fill" style="width:{pct}%;"></div></div>
-                    {rev}
-                </td>
-            </tr>
-            """
+            f"<tr>"
+            f'<td class="cell-num" style="color:#64748b; width:38px;">{idx}</td>'
+            f'<td class="cell-main">{addr}</td>'
+            f'<td><span class="badge badge-zone">{zone}</span></td>'
+            f"<td>{rating_badge(rt)}</td>"
+            f'<td class="cell-num"><div class="bar-track"><div class="bar-fill" style="width:{pct}%;"></div></div>{rev}</td>'
+            f"</tr>"
         )
-    st.markdown(
-        f"""
-        <div class="volna-table-wrap">
-            <div class="volna-table-scroll">
-                <table class="volna-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Адрес филиала</th>
-                            <th>Район / город</th>
-                            <th>Рейтинг</th>
-                            <th>Оценок</th>
-                        </tr>
-                    </thead>
-                    <tbody>{''.join(rows_html)}</tbody>
-                </table>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_html_table(
+        "<tr><th>#</th><th>Адрес филиала</th><th>Район / город</th><th>Рейтинг</th><th>Оценок</th></tr>",
+        rows_html,
+        height=height,
     )
 
 
-def render_zones_table(df: pd.DataFrame):
+def render_zones_table(df: pd.DataFrame, height: int = 365):
     rows_html = []
     for _, r in df.iterrows():
         zone = html.escape(str(r["Район"]))
@@ -637,38 +631,21 @@ def render_zones_table(df: pd.DataFrame):
         avg_rt = float(r["Ср_оценка"])
         revs = int(r["Оценок"])
         rows_html.append(
-            f"""
-            <tr>
-                <td class="cell-main">{zone}</td>
-                <td class="cell-num">{pts}</td>
-                <td>{rating_badge(avg_rt)}</td>
-                <td class="cell-num">{revs:,}</td>
-            </tr>
-            """
+            f"<tr>"
+            f'<td class="cell-main">{zone}</td>'
+            f'<td class="cell-num">{pts}</td>'
+            f"<td>{rating_badge(avg_rt)}</td>"
+            f'<td class="cell-num">{revs:,}</td>'
+            f"</tr>"
         )
-    st.markdown(
-        f"""
-        <div class="volna-table-wrap">
-            <div class="volna-table-scroll">
-                <table class="volna-table">
-                    <thead>
-                        <tr>
-                            <th>Локация</th>
-                            <th>Точек</th>
-                            <th>Ср. рейтинг</th>
-                            <th>Оценок</th>
-                        </tr>
-                    </thead>
-                    <tbody>{''.join(rows_html)}</tbody>
-                </table>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_html_table(
+        "<tr><th>Локация</th><th>Точек</th><th>Ср. рейтинг</th><th>Оценок</th></tr>",
+        rows_html,
+        height=height,
     )
 
 
-def render_history_table(df: pd.DataFrame):
+def render_history_table(df: pd.DataFrame, height: int = 365):
     rows_html = []
     for _, r in df.iterrows():
         br = html.escape(str(r["branch"]))
@@ -677,36 +654,18 @@ def render_history_table(df: pd.DataFrame):
         diff = round(new_r - old_r, 2)
         dt = html.escape(str(r["date"]))
         rows_html.append(
-            f"""
-            <tr>
-                <td class="cell-main">{br}</td>
-                <td class="cell-num" style="color:#94a3b8;">{old_r:.1f}</td>
-                <td>{rating_badge(new_r)}</td>
-                <td>{delta_badge(diff)}</td>
-                <td style="color:#94a3b8; font-size:12.5px;">{dt}</td>
-            </tr>
-            """
+            f"<tr>"
+            f'<td class="cell-main">{br}</td>'
+            f'<td class="cell-num" style="color:#94a3b8;">{old_r:.1f}</td>'
+            f"<td>{rating_badge(new_r)}</td>"
+            f"<td>{delta_badge(diff)}</td>"
+            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f"</tr>"
         )
-    st.markdown(
-        f"""
-        <div class="volna-table-wrap">
-            <div class="volna-table-scroll">
-                <table class="volna-table">
-                    <thead>
-                        <tr>
-                            <th>Филиал</th>
-                            <th>Было</th>
-                            <th>Стало</th>
-                            <th>Сдвиг</th>
-                            <th>Дата</th>
-                        </tr>
-                    </thead>
-                    <tbody>{''.join(rows_html)}</tbody>
-                </table>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_html_table(
+        "<tr><th>Филиал</th><th>Было</th><th>Стало</th><th>Сдвиг</th><th>Дата</th></tr>",
+        rows_html,
+        height=height,
     )
 
 
@@ -736,12 +695,10 @@ def apply_dark_chart(fig, height=340, x_range=None, y_font_size=12):
 
 with st.sidebar:
     st.markdown(
-        """
-        <div class="brand-card">
-            <div class="brand-title"><span class="brand-pulse"></span>VOLNA</div>
-            <div style="font-size:12px; color:#94a3b8; margin-top:4px;">Мониторинг филиалов и рейтингов</div>
-        </div>
-        """,
+        '<div class="brand-card">'
+        '<div class="brand-title"><span class="brand-pulse"></span>VOLNA</div>'
+        '<div style="font-size:12px; color:#94a3b8; margin-top:4px;">Мониторинг филиалов и рейтингов</div>'
+        "</div>",
         unsafe_allow_html=True,
     )
     st.divider()
@@ -789,43 +746,35 @@ if page == "Главная":
 
     k1, k2, k3, k4 = st.columns(4)
     k1.markdown(
-        f"""
-        <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Всего точек</span><span class="kpi-pill">{selected_zone}</span></div>
-            <div class="kpi-val">{total_pts}</div>
-            <div class="kpi-sub">Активных локаций в выборке</div>
-        </div>
-        """,
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Всего точек</span><span class="kpi-pill">{html.escape(selected_zone)}</span></div>'
+        f'<div class="kpi-val">{total_pts}</div>'
+        f'<div class="kpi-sub">Активных локаций в выборке</div>'
+        f"</div>",
         unsafe_allow_html=True,
     )
     k2.markdown(
-        f"""
-        <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Средний рейтинг</span><span class="kpi-pill">MAX 5.0</span></div>
-            <div class="kpi-val">{avg_rt:.2f}</div>
-            <div class="kpi-sub">Средний балл по точкам</div>
-        </div>
-        """,
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Средний рейтинг</span><span class="kpi-pill">MAX 5.0</span></div>'
+        f'<div class="kpi-val">{avg_rt:.2f}</div>'
+        f'<div class="kpi-sub">Средний балл по точкам</div>'
+        f"</div>",
         unsafe_allow_html=True,
     )
     k3.markdown(
-        f"""
-        <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Всего оценок</span><span class="kpi-pill">2ГИС</span></div>
-            <div class="kpi-val">{total_rev:,}</div>
-            <div class="kpi-sub">Суммарно по выборке</div>
-        </div>
-        """,
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Всего оценок</span><span class="kpi-pill">2ГИС</span></div>'
+        f'<div class="kpi-val">{total_rev:,}</div>'
+        f'<div class="kpi-sub">Суммарно по выборке</div>'
+        f"</div>",
         unsafe_allow_html=True,
     )
     k4.markdown(
-        f"""
-        <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Рейтинг ≥ 4.7</span><span class="kpi-pill">ТОП</span></div>
-            <div class="kpi-val">{high_pct:.1f}%</div>
-            <div class="kpi-sub">{high_pts} из {total_pts} точек</div>
-        </div>
-        """,
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Рейтинг ≥ 4.7</span><span class="kpi-pill">ТОП</span></div>'
+        f'<div class="kpi-val">{high_pct:.1f}%</div>'
+        f'<div class="kpi-sub">{high_pts} из {total_pts} точек</div>'
+        f"</div>",
         unsafe_allow_html=True,
     )
 
@@ -857,7 +806,7 @@ if page == "Главная":
             marker_line_width=0,
             marker_cornerradius=6,
         )
-        st.plotly_chart(apply_dark_chart(fig_zone, height=345, x_range=[0, 5.5]), use_container_width=True)
+        st.plotly_chart(apply_dark_chart(fig_zone, height=365, x_range=[0, 5.5]), use_container_width=True)
 
     with mid_r:
         st.subheader("Сводка по локациям")
@@ -871,14 +820,14 @@ if page == "Главная":
             .sort_values("Ср_оценка", ascending=False)
         )
         zone_table["Ср_оценка"] = zone_table["Ср_оценка"].round(2)
-        render_zones_table(zone_table)
+        render_zones_table(zone_table, height=365)
 
     st.write("")
     bot_l, bot_r = st.columns([1.2, 1])
     with bot_l:
         st.subheader("ТОП точек по рейтингу")
         top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
-        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()))
+        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=350)
 
     with bot_r:
         st.subheader("Последние изменения рейтинга")
@@ -886,7 +835,7 @@ if page == "Главная":
         if hist.empty:
             st.info("Изменений пока нет.")
         else:
-            render_history_table(hist.head(6))
+            render_history_table(hist.head(6), height=350)
 
 
 elif page == "Филиалы":
@@ -912,7 +861,7 @@ elif page == "Филиалы":
             | filtered["Филиал"].str.contains(search, case=False, na=False)
         ]
 
-    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()))
+    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=460)
 
     st.divider()
     st.subheader("Карточка точки")
@@ -921,17 +870,12 @@ elif page == "Филиалы":
     row = branches[branches["Адрес"] == selected].iloc[0]
 
     st.markdown(
-        f"""
-        <div class="glass-panel">
-            <div class="review-head">
-                <div>
-                    <div class="review-title">{html.escape(str(row['Адрес']))}</div>
-                    <div class="review-meta">{html.escape(str(row['Район']))}</div>
-                </div>
-                {rating_badge(float(row['Рейтинг']))}
-            </div>
-        </div>
-        """,
+        f'<div class="glass-panel">'
+        f'<div class="review-head"><div>'
+        f'<div class="review-title">{html.escape(str(row["Адрес"]))}</div>'
+        f'<div class="review-meta">{html.escape(str(row["Район"]))}</div>'
+        f"</div>{rating_badge(float(row['Рейтинг']))}</div>"
+        f"</div>",
         unsafe_allow_html=True,
     )
 
@@ -972,14 +916,16 @@ elif page == "Аналитика":
     )
     st.plotly_chart(apply_dark_chart(fig, height=680, x_range=[0, 5.5], y_font_size=11.5), use_container_width=True)
 
+    st.write("")
     st.subheader("Количество оценок по точкам")
+    max_rev_val = int(branches["Отзывы"].max())
     fig2 = px.bar(
         branches.sort_values("Отзывы", ascending=True),
         x="Отзывы",
         y="Адрес",
         orientation="h",
         color="Отзывы",
-        color_continuous_scale=["#3b82f6", "#06b6d4", "#818cf8"],
+        color_continuous_scale=["#6366f1", "#38bdf8", "#34d399"],
         text="Отзывы",
     )
     fig2.update_traces(
@@ -989,110 +935,96 @@ elif page == "Аналитика":
         marker_line_width=0,
         marker_cornerradius=5,
     )
-    st.plotly_chart(apply_dark_chart(fig2, height=680, y_font_size=11.5), use_container_width=True)
+    st.plotly_chart(
+        apply_dark_chart(fig2, height=680, x_range=[0, int(max_rev_val * 1.15)], y_font_size=11.5),
+        use_container_width=True,
+    )
 
 
 elif page == "История":
-    st.title("🕒 История изменений")
-    st.caption("Отслеживание динамики оценок по филиалам")
-    history = get_history()
+    st.title("🕒 История изменений рейтинга")
+    st.caption("Фиксация изменений оценок филиалов")
 
-    if history.empty:
-        st.info("История пока пустая.")
+    with st.expander("➕ Записать изменение рейтинга"):
+        with st.form("history_form", clear_on_submit=True):
+            h_col1, h_col2, h_col3, h_col4 = st.columns([2.2, 1, 1, 1.2])
+            with h_col1:
+                h_branch = st.selectbox("Филиал", branches["Адрес"].tolist())
+            with h_col2:
+                old_r = st.number_input("Было", min_value=1.0, max_value=5.0, value=4.2, step=0.1)
+            with h_col3:
+                new_r = st.number_input("Стало", min_value=1.0, max_value=5.0, value=4.3, step=0.1)
+            with h_col4:
+                h_date = st.text_input("Дата", value=datetime.now().strftime("%d.%m.%Y"))
+            submitted_h = st.form_submit_button("Сохранить запись")
+            if submitted_h:
+                add_history_entry(h_branch, old_r, new_r, h_date)
+                st.success("Запись добавлена в историю.")
+                st.rerun()
+
+    hist_df = get_history()
+    if hist_df.empty:
+        st.info("Записей в истории пока нет.")
     else:
-        render_history_table(history)
-        st.write("")
-        fig = px.line(
-            history,
-            x="date",
-            y="new_rating",
-            color="branch",
-            markers=True,
-            title="Динамика рейтингов по записям",
-        )
-        fig.update_layout(
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Inter, sans-serif", color="#e2e8f0"),
-            height=400,
-        )
-        st.plotly_chart(fig, use_container_width=True)
+        render_history_table(hist_df, height=440)
 
 
 elif page == "Отзывы":
-    st.title("💬 Отзывы (ежедневная лента)")
-    st.caption("Данные обновляются раз в сутки (кэш 24 часа) или по кнопке обновления")
+    st.title("💬 Отзывы и заметки")
+    st.caption("Ручные заметки и ежедневные данные из daily_reviews.json")
 
-    col_top1, col_top2 = st.columns([3, 1])
-    with col_top1:
-        filter_branch = st.selectbox(
-            "Фильтр по филиалу",
-            ["Все филиалы"] + branches["Адрес"].tolist(),
-        )
-    with col_top2:
-        st.write("")
-        if st.button("🔄 Обновить ленту сейчас", use_container_width=True):
+    top_btn_l, top_btn_r = st.columns([3, 1])
+    with top_btn_r:
+        if st.button("🔄 Обновить данные", use_container_width=True):
             st.session_state["daily_refresh_counter"] += 1
-            load_daily_json_reviews.clear()
             load_db_reviews.clear()
+            load_daily_json_reviews.clear()
             st.rerun()
 
-    token = st.session_state["daily_refresh_counter"]
-    json_reviews = load_daily_json_reviews(token)
-    db_reviews = load_db_reviews(token)
-    reviews = pd.concat([json_reviews, db_reviews], ignore_index=True)
-
-    if filter_branch != "Все филиалы" and not reviews.empty:
-        reviews = reviews[reviews["branch"].astype(str).str.contains(filter_branch, case=False, na=False)]
-
-    st.subheader("Свежие отзывы")
-    if reviews.empty:
-        st.info("Отзывов пока нет. Добавьте отзыв ниже или наполните daily_reviews.json через ежедневный скрипт.")
-    else:
-        for _, r in reviews.iterrows():
-            try:
-                rating_val = float(r.get("rating", 0))
-            except Exception:
-                rating_val = 0.0
-            src = html.escape(str(r.get("source", "2ГИС") or "2ГИС"))
-            dt = html.escape(str(r.get("created_at", "") or ""))
-            br = html.escape(str(r.get("branch", "")))
-            cmt = html.escape(str(r.get("comment", "")))
-            st.markdown(
-                f"""
-                <div class="glass-panel">
-                    <div class="review-head">
-                        <div class="review-title">{br}</div>
-                        <div>
-                            {rating_badge(rating_val)}
-                            <span class="badge badge-zone">{src}</span>
-                        </div>
-                    </div>
-                    <div class="review-meta">{dt}</div>
-                    <p class="review-body">{cmt}</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+    with st.form("review_form", clear_on_submit=True):
+        f_col1, f_col2 = st.columns([2.5, 1])
+        with f_col1:
+            r_branch = st.selectbox("Филиал", branches["Адрес"].tolist())
+        with f_col2:
+            r_rating = st.slider("Оценка", min_value=1, max_value=5, value=5)
+        r_comment = st.text_area("Комментарий / заметка", placeholder="Напишите отзыв или наблюдение по точке...")
+        submitted = st.form_submit_button("Добавить отзыв")
+        if submitted:
+            if r_comment.strip():
+                add_review(r_branch, r_rating, r_comment, source="Вручную")
+                load_db_reviews.clear()
+                st.success("Отзыв сохранён.")
+                st.rerun()
+            else:
+                st.warning("Введите текст комментария перед отправкой.")
 
     st.divider()
-    st.subheader("Добавить отзыв")
 
-    with st.form("review_form", clear_on_submit=True):
-        branch = st.selectbox("Филиал", branches["Адрес"].tolist())
-        rating = st.slider("Оценка", 1, 5, 5)
-        source = st.selectbox("Источник", ["2ГИС", "Вручную"])
-        comment = st.text_area("Текст отзыва")
-        submitted = st.form_submit_button("Сохранить отзыв")
+    db_rev = load_db_reviews(st.session_state["daily_refresh_counter"])
+    json_rev = load_daily_json_reviews(st.session_state["daily_refresh_counter"])
+    combined_rev = pd.concat([db_rev, json_rev], ignore_index=True)
 
-        if submitted:
-            if not comment.strip():
-                st.warning("Напишите текст отзыва.")
-            else:
-                add_review(branch, rating, comment, source=source)
-                load_db_reviews.clear()
-                st.success("Отзыв сохранён!")
-                st.rerun()
+    if combined_rev.empty:
+        st.info("Отзывов пока нет.")
+    else:
+        for _, item in combined_rev.iterrows():
+            br_name = html.escape(str(item.get("branch", "Без филиала")))
+            src_name = html.escape(str(item.get("source", "Вручную")))
+            dt_name = html.escape(str(item.get("created_at", "")))
+            cmt_text = html.escape(str(item.get("comment", ""))).replace("\n", "<br>")
+            try:
+                rt_val = float(item.get("rating", 5))
+            except Exception:
+                rt_val = 5.0
 
-st.divider()
-st.caption("Volna Monitor • Полная сборка")
+            st.markdown(
+                f'<div class="glass-panel">'
+                f'<div class="review-head">'
+                f'<div><span class="review-title">{br_name}</span> '
+                f'<span class="badge badge-zone" style="margin-left:8px;">{src_name}</span></div>'
+                f'<div>{rating_badge(rt_val)} <span class="review-meta" style="margin-left:8px;">{dt_name}</span></div>'
+                f"</div>"
+                f'<p class="review-body">{cmt_text}</p>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
