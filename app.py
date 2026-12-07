@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -12,12 +13,22 @@ st.set_page_config(
     layout="wide",
 )
 
-DB_PATH = Path(__file__).parent / "reviews.db"
+BASE_DIR = Path(__file__).parent
+DB_PATH = BASE_DIR / "reviews.db"
+DAILY_REVIEWS_PATH = BASE_DIR / "daily_reviews.json"
 
 st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+        --navy: #07152e;
+        --navy-light: #102b55;
+        --blue: #1769e0;
+        --text: #142744;
+        --muted: #536783;
+    }
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif !important;
@@ -25,7 +36,7 @@ st.markdown(
 
     .stApp {
         background: #edf3fb;
-        color: #142744;
+        color: var(--text);
     }
 
     .block-container {
@@ -39,10 +50,18 @@ st.markdown(
         font-size: 32px !important;
         font-weight: 900 !important;
         letter-spacing: -0.7px;
+        margin-bottom: 0.2rem !important;
     }
 
-    h2, h3 {
+    h2 {
         color: #102b55 !important;
+        font-size: 24px !important;
+        font-weight: 800 !important;
+    }
+
+    h3 {
+        color: #153765 !important;
+        font-size: 19px !important;
         font-weight: 800 !important;
     }
 
@@ -53,6 +72,18 @@ st.markdown(
 
     section[data-testid="stSidebar"] * {
         color: #ffffff !important;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+        background: transparent;
+        border-radius: 9px;
+        padding: 9px 12px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background: #183b70;
     }
 
     section[data-testid="stSidebar"] a[kind="secondary"] {
@@ -92,11 +123,22 @@ st.markdown(
         margin-top: 4px;
     }
 
+    .review-card {
+        background: #ffffff;
+        border: 1px solid #dce7f5;
+        border-left: 4px solid #1769e0;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 8px rgba(12, 39, 78, 0.04);
+    }
+
     .stButton button, .stFormSubmitButton button {
         background: #1769e0;
         color: #ffffff !important;
         border: none;
         border-radius: 10px;
+        font-size: 15px;
         font-weight: 800;
         min-height: 42px;
     }
@@ -111,6 +153,10 @@ st.markdown(
         border-radius: 14px;
         padding: 6px;
         box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
+    }
+
+    hr {
+        border-color: #d7e2f0 !important;
     }
 
     footer {
@@ -135,13 +181,18 @@ def init_db():
                 branch TEXT,
                 rating INTEGER,
                 comment TEXT,
+                source TEXT DEFAULT 'Вручную',
                 created_at TEXT
             )
             """
         )
 
-        cols = [row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()]
-        if cols and ("old_rating" not in cols or "new_rating" not in cols):
+        rev_cols = [row[1] for row in conn.execute("PRAGMA table_info(reviews)").fetchall()]
+        if rev_cols and "source" not in rev_cols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN source TEXT DEFAULT 'Вручную'")
+
+        hist_cols = [row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()]
+        if hist_cols and ("old_rating" not in hist_cols or "new_rating" not in hist_cols):
             conn.execute("DROP TABLE history")
 
         conn.execute(
@@ -171,12 +222,30 @@ def init_db():
             )
 
 
-def get_reviews():
+@st.cache_data(ttl=86400)
+def load_db_reviews(refresh_token: int = 0) -> pd.DataFrame:
     try:
         with connect_db() as conn:
             return pd.read_sql_query("SELECT * FROM reviews ORDER BY id DESC", conn)
     except Exception:
-        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "created_at"])
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+
+@st.cache_data(ttl=86400)
+def load_daily_json_reviews(refresh_token: int = 0) -> pd.DataFrame:
+    if not DAILY_REVIEWS_PATH.exists():
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+    try:
+        raw = json.loads(DAILY_REVIEWS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, list) or not raw:
+            return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+        df = pd.DataFrame(raw)
+        for col in ["id", "branch", "rating", "comment", "source", "created_at"]:
+            if col not in df.columns:
+                df[col] = "2ГИС" if col == "source" else ""
+        return df
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
 
 
 def get_history():
@@ -187,15 +256,18 @@ def get_history():
         return pd.DataFrame(columns=["id", "branch", "old_rating", "new_rating", "date"])
 
 
-def add_review(branch: str, rating: int, comment: str):
+def add_review(branch: str, rating: int, comment: str, source: str = "Вручную"):
     with connect_db() as conn:
         conn.execute(
-            "INSERT INTO reviews (branch, rating, comment, created_at) VALUES (?, ?, ?, ?)",
-            (branch, int(rating), comment.strip(), datetime.now().strftime("%d.%m.%Y %H:%M")),
+            "INSERT INTO reviews (branch, rating, comment, source, created_at) VALUES (?, ?, ?, ?, ?)",
+            (branch, int(rating), comment.strip(), source, datetime.now().strftime("%d.%m.%Y %H:%M")),
         )
 
 
 init_db()
+
+if "daily_refresh_counter" not in st.session_state:
+    st.session_state["daily_refresh_counter"] = 0
 
 BRANCHES_RAW = [
     ["Volna 4.8 216 оценок Улица Муканова, 34", "Улица Муканова, 34", "Юго-Восток", 4.8, 216],
@@ -486,12 +558,58 @@ elif page == "История":
 
 
 elif page == "Отзывы":
-    st.title("💬 Отзывы")
+    st.title("💬 Отзывы (ежедневная лента)")
+    st.caption("Данные обновляются раз в сутки (кэш 24 часа) или по кнопке обновления")
+
+    col_top1, col_top2 = st.columns([3, 1])
+    with col_top1:
+        filter_branch = st.selectbox(
+            "Фильтр по филиалу",
+            ["Все филиалы"] + branches["Филиал"].tolist(),
+        )
+    with col_top2:
+        st.write("")
+        if st.button("🔄 Обновить ленту сейчас", use_container_width=True):
+            st.session_state["daily_refresh_counter"] += 1
+            load_daily_json_reviews.clear()
+            load_db_reviews.clear()
+            st.rerun()
+
+    token = st.session_state["daily_refresh_counter"]
+    json_reviews = load_daily_json_reviews(token)
+    db_reviews = load_db_reviews(token)
+    reviews = pd.concat([json_reviews, db_reviews], ignore_index=True)
+
+    if filter_branch != "Все филиалы" and not reviews.empty:
+        reviews = reviews[reviews["branch"] == filter_branch]
+
+    st.subheader("Свежие отзывы")
+    if reviews.empty:
+        st.info("Отзывов пока нет. Добавьте отзыв ниже или наполните daily_reviews.json через ежедневный скрипт.")
+    else:
+        for _, r in reviews.iterrows():
+            rating_num = int(r["rating"]) if pd.notna(r["rating"]) and str(r["rating"]).isdigit() else 0
+            stars = "⭐" * rating_num if rating_num > 0 else ""
+            src = r.get("source", "2ГИС") or "2ГИС"
+            dt = r.get("created_at", "") or ""
+            st.markdown(
+                f"""
+                <div class="review-card">
+                    <strong>{r['branch']}</strong>  •  {stars} ({r['rating']}/5)<br>
+                    <small>Источник: {src}  |  {dt}</small>
+                    <p style="margin-top: 8px; margin-bottom: 0;">{r['comment']}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.divider()
     st.subheader("Добавить отзыв")
 
     with st.form("review_form", clear_on_submit=True):
         branch = st.selectbox("Филиал", branches["Филиал"].tolist())
         rating = st.slider("Оценка", 1, 5, 5)
+        source = st.selectbox("Источник", ["2ГИС", "Вручную"])
         comment = st.text_area("Текст отзыва")
         submitted = st.form_submit_button("Сохранить отзыв")
 
@@ -499,18 +617,10 @@ elif page == "Отзывы":
             if not comment.strip():
                 st.warning("Напишите текст отзыва.")
             else:
-                add_review(branch, rating, comment)
+                add_review(branch, rating, comment, source=source)
+                load_db_reviews.clear()
                 st.success("Отзыв сохранён!")
                 st.rerun()
 
-    st.divider()
-    st.subheader("Все отзывы")
-    reviews = get_reviews()
-
-    if reviews.empty:
-        st.info("Пока нет отзывов.")
-    else:
-        st.dataframe(reviews, use_container_width=True, hide_index=True)
-
 st.divider()
-st.caption("Volna Monitor • Готовая сборка")
+st.caption("Volna Monitor • Полная сборка")
