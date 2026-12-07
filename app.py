@@ -450,3 +450,669 @@ def init_db():
                 created_at TEXT
             )
             """
+        )
+
+        rev_cols = [row[1] for row in conn.execute("PRAGMA table_info(reviews)").fetchall()]
+        if rev_cols and "source" not in rev_cols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN source TEXT DEFAULT 'Вручную'")
+
+        hist_cols = [row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()]
+        if hist_cols and ("old_rating" not in hist_cols or "new_rating" not in hist_cols):
+            conn.execute("DROP TABLE history")
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch TEXT,
+                old_rating REAL,
+                new_rating REAL,
+                date TEXT
+            )
+            """
+        )
+
+        count = conn.execute("SELECT COUNT(*) FROM history").fetchone()[0]
+        if count == 0:
+            seed = [
+                ("Улица Гоголя, 64", 4.1, 4.2, "01.12.2026"),
+                ("Проспект Нуркена Абдирова, 19", 4.9, 5.0, "02.12.2026"),
+                ("Улица Ерубаева, 27", 4.3, 4.2, "02.12.2026"),
+                ("9-й микрорайон, 1/5 (Темиртау)", 4.1, 4.2, "03.12.2026"),
+                ("Проспект Республики, 8 (Темиртау)", 3.3, 3.2, "04.12.2026"),
+            ]
+            conn.executemany(
+                "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
+                seed,
+            )
+
+
+@st.cache_data(ttl=300)
+def load_db_reviews(refresh_token: int = 0) -> pd.DataFrame:
+    try:
+        with connect_db() as conn:
+            return pd.read_sql_query("SELECT * FROM reviews ORDER BY id DESC", conn)
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+
+@st.cache_data(ttl=300)
+def load_daily_json_reviews(refresh_token: int = 0) -> pd.DataFrame:
+    if not DAILY_REVIEWS_PATH.exists():
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+    try:
+        raw = json.loads(DAILY_REVIEWS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, list) or not raw:
+            return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+        df = pd.DataFrame(raw)
+        for col in ["id", "branch", "rating", "comment", "source", "created_at"]:
+            if col not in df.columns:
+                df[col] = "2ГИС" if col == "source" else ""
+        df["source"] = df["source"].replace("", "2ГИС")
+        return df
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+
+def get_2gis_daily_history(refresh_token: int = 0) -> pd.DataFrame:
+    json_df = load_daily_json_reviews(refresh_token)
+    db_df = load_db_reviews(refresh_token)
+    if not db_df.empty and "source" in db_df.columns:
+        db_2gis = db_df[db_df["source"].astype(str).str.contains("2гис|2gis", case=False, na=False)]
+    else:
+        db_2gis = pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+    merged = pd.concat([json_df, db_2gis], ignore_index=True)
+    if merged.empty:
+        return merged
+    return merged.drop_duplicates(subset=["branch", "rating", "comment", "created_at"], keep="first")
+
+
+def get_history() -> pd.DataFrame:
+    try:
+        with connect_db() as conn:
+            return pd.read_sql_query("SELECT * FROM history ORDER BY id DESC", conn)
+    except Exception:
+        return pd.DataFrame(columns=["id", "branch", "old_rating", "new_rating", "date"])
+
+
+def add_review(branch: str, rating: int, comment: str, source: str = "Вручную"):
+    with connect_db() as conn:
+        conn.execute(
+            "INSERT INTO reviews (branch, rating, comment, source, created_at) VALUES (?, ?, ?, ?, ?)",
+            (branch, int(rating), comment.strip(), source, datetime.now().strftime("%d.%m.%Y %H:%M")),
+        )
+
+
+def add_history_entry(branch: str, old_rating: float, new_rating: float, dt_str: str):
+    with connect_db() as conn:
+        conn.execute(
+            "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
+            (branch, float(old_rating), float(new_rating), dt_str.strip()),
+        )
+
+
+init_db()
+
+if "daily_refresh_counter" not in st.session_state:
+    st.session_state["daily_refresh_counter"] = 0
+
+BRANCHES_RAW = [
+    ["Volna 4.8 216 оценок Улица Муканова, 34", "Улица Муканова, 34", "Юго-Восток", 4.8, 216],
+    ["Volna 4.9 218 оценок Микрорайон Степной-3, ст2/5", "Микрорайон Степной-3, ст2/5", "Юго-Восток", 4.9, 218],
+    ["Volna 4.7 242 оценки БЦ Office 33, проспект Строителей, 33", "БЦ Office 33, пр. Строителей, 33", "Юго-Восток", 4.7, 242],
+    ["Volna 4.8 168 оценок Проспект Шахтёров, 52а", "Проспект Шахтёров, 52а", "Юго-Восток", 4.8, 168],
+    ["Volna 4 86 оценок Микрорайон Гульдер-1, ст3/1", "Микрорайон Гульдер-1, ст3/1", "Юго-Восток", 4.0, 86],
+    ["Volna 4.9 250 оценок Улица Ермекова, 50", "Улица Ермекова, 50", "Центр", 4.9, 250],
+    ["Volna 4.2 222 оценки Улица Гоголя, 64", "Улица Гоголя, 64", "Центр", 4.2, 222],
+    ["Volna 5 176 оценок Проспект Нуркена Абдирова, 19", "Проспект Нуркена Абдирова, 19", "Центр", 5.0, 176],
+    ["Volna 4.9 150 оценок Улица Ермекова, 37", "Улица Ермекова, 37", "Центр", 4.9, 150],
+    ["Volna 4.8 133 оценки Улица Ержанова, 41", "Улица Ержанова, 41", "Центр", 4.8, 133],
+    ["Volna 4.2 206 оценок Улица Ерубаева, 27", "Улица Ерубаева, 27", "Центр", 4.2, 206],
+    ["Volna 4.9 272 оценки Улица Аманжолова, 45", "Улица Аманжолова, 45", "Центр", 4.9, 272],
+    ["Volna 4.3 137 оценок Микрорайон Голубые пруды, 7/5", "Микрорайон Голубые пруды, 7/5", "Майкудук", 4.3, 137],
+    ["Volna 4.2 82 оценки Улица Новогородская, 1", "Улица Новогородская, 1", "Майкудук", 4.2, 82],
+    ["Volna 4.8 161 оценка 19-й микрорайон, 48/4", "19-й микрорайон, 48/4", "Майкудук", 4.8, 161],
+    ["Volna 4.9 219 оценок 17-й микрорайон, 43", "17-й микрорайон, 43", "Майкудук", 4.9, 219],
+    ["Volna 4.2 120 оценок 14-й микрорайон, 3/3", "14-й микрорайон, 3/3", "Майкудук", 4.2, 120],
+    ["Volna 4.2 142 оценки 2+1, улица Металлистов, 36а", "2+1, улица Металлистов, 36а", "Пришахтинск", 4.2, 142],
+    ["Volna 4.4 118 оценок 23-й микрорайон, 13", "23-й микрорайон, 13", "Пришахтинск", 4.4, 118],
+    ["Volna 4.2 98 оценок Улица Жекибаева, 144Б", "Улица Жекибаева, 144Б", "Сортировка", 4.2, 98],
+    ["Volna 4.2 122 оценки 9-й микрорайон, 1/5", "9-й микрорайон, 1/5", "Темиртау", 4.2, 122],
+    ["Volna 3.2 59 оценок Проспект Республики, 8", "Проспект Республики, 8", "Темиртау", 3.2, 59],
+]
+
+branches = pd.DataFrame(
+    BRANCHES_RAW,
+    columns=["Филиал", "Адрес", "Район", "Рейтинг", "Отзывы"],
+)
+
+
+def rating_badge(val: float) -> str:
+    if val >= 4.7:
+        return f'<span class="badge badge-good">★ {val:.1f}</span>'
+    if val >= 4.2:
+        return f'<span class="badge badge-warn">★ {val:.1f}</span>'
+    return f'<span class="badge badge-bad">★ {val:.1f}</span>'
+
+
+def delta_badge(diff: float) -> str:
+    if diff > 0:
+        return f'<span class="badge badge-good">▲ +{diff:.1f}</span>'
+    if diff < 0:
+        return f'<span class="badge badge-bad">▼ {diff:.1f}</span>'
+    return '<span class="badge badge-zone">0.0</span>'
+
+
+def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
+    full_html = (
+        f"<!DOCTYPE html><html><head>{TABLE_CSS}</head><body>"
+        f'<div class="volna-table-wrap"><div class="volna-table-scroll" style="max-height:{height - 16}px;">'
+        f'<table class="volna-table"><thead>{thead_html}</thead><tbody>{"".join(rows_html)}</tbody></table>'
+        f"</div></div></body></html>"
+    )
+    components.html(full_html, height=height, scrolling=False)
+
+
+def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 380):
+    rows_html = []
+    for idx, (_, r) in enumerate(df.iterrows(), start=1):
+        addr = html.escape(str(r["Адрес"]))
+        zone = html.escape(str(r["Район"]))
+        rt = float(r["Рейтинг"])
+        rev = int(r["Отзывы"])
+        pct = min(100, int(rev / max(max_reviews, 1) * 100))
+        rows_html.append(
+            f"<tr>"
+            f'<td class="cell-num" style="color:#64748b; width:38px;">{idx}</td>'
+            f'<td class="cell-main">{addr}</td>'
+            f'<td><span class="badge badge-zone">{zone}</span></td>'
+            f"<td>{rating_badge(rt)}</td>"
+            f'<td class="cell-num"><div class="bar-track"><div class="bar-fill" style="width:{pct}%;"></div></div>{rev}</td>'
+            f"</tr>"
+        )
+    render_html_table(
+        "<tr><th>#</th><th>Адрес филиала</th><th>Район / город</th><th>Рейтинг</th><th>Оценок</th></tr>",
+        rows_html,
+        height=height,
+    )
+
+
+def render_zones_table(df: pd.DataFrame, height: int = 365):
+    rows_html = []
+    for _, r in df.iterrows():
+        zone = html.escape(str(r["Район"]))
+        pts = int(r["Точек"])
+        avg_rt = float(r["Ср_оценка"])
+        revs = int(r["Оценок"])
+        rows_html.append(
+            f"<tr>"
+            f'<td class="cell-main">{zone}</td>'
+            f'<td class="cell-num">{pts}</td>'
+            f"<td>{rating_badge(avg_rt)}</td>"
+            f'<td class="cell-num">{revs:,}</td>'
+            f"</tr>"
+        )
+    render_html_table(
+        "<tr><th>Локация</th><th>Точек</th><th>Ср. рейтинг</th><th>Оценок</th></tr>",
+        rows_html,
+        height=height,
+    )
+
+
+def render_history_table(df: pd.DataFrame, height: int = 365):
+    rows_html = []
+    for _, r in df.iterrows():
+        br = html.escape(str(r["branch"]))
+        old_r = float(r["old_rating"])
+        new_r = float(r["new_rating"])
+        diff = round(new_r - old_r, 2)
+        dt = html.escape(str(r["date"]))
+        rows_html.append(
+            f"<tr>"
+            f'<td class="cell-main">{br}</td>'
+            f'<td class="cell-num" style="color:#94a3b8;">{old_r:.1f}</td>'
+            f"<td>{rating_badge(new_r)}</td>"
+            f"<td>{delta_badge(diff)}</td>"
+            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f"</tr>"
+        )
+    render_html_table(
+        "<tr><th>Филиал</th><th>Было</th><th>Стало</th><th>Сдвиг</th><th>Дата</th></tr>",
+        rows_html,
+        height=height,
+    )
+
+
+def render_2gis_history_table(df: pd.DataFrame, height: int = 440):
+    rows_html = []
+    for _, r in df.iterrows():
+        br = html.escape(str(r.get("branch", "Без филиала")))
+        cmt = html.escape(str(r.get("comment", "")))
+        dt = html.escape(str(r.get("created_at", "")))
+        try:
+            rt_val = float(r.get("rating", 5))
+        except Exception:
+            rt_val = 5.0
+        rows_html.append(
+            f"<tr>"
+            f'<td class="cell-main">{br}</td>'
+            f"<td>{rating_badge(rt_val)}</td>"
+            f"<td>{cmt}</td>"
+            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f"</tr>"
+        )
+    render_html_table(
+        "<tr><th>Филиал</th><th>Оценка</th><th>Отзыв из 2ГИС</th><th>Дата</th></tr>",
+        rows_html,
+        height=height,
+    )
+
+
+def apply_dark_chart(fig, height=340, x_range=None, y_font_size=12):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Inter, sans-serif", color="#e2e8f0"),
+        margin=dict(l=12, r=38, t=16, b=24),
+        coloraxis_showscale=False,
+        xaxis=dict(
+            range=x_range,
+            gridcolor="rgba(148, 163, 184, 0.14)",
+            zerolinecolor="rgba(148, 163, 184, 0.2)",
+            tickfont=dict(color="#94a3b8"),
+            title=None,
+        ),
+        yaxis=dict(
+            gridcolor="rgba(148, 163, 184, 0.1)",
+            tickfont=dict(color="#f1f5f9", size=y_font_size),
+            title=None,
+        ),
+    )
+    return fig
+
+
+with st.sidebar:
+    st.markdown(
+        '<div class="brand-card">'
+        '<div class="brand-title"><span class="brand-pulse"></span>VOLNA</div>'
+        '<div style="font-size:12px; color:#94a3b8; margin-top:4px;">Мониторинг филиалов и рейтингов</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    st.divider()
+    page = st.radio(
+        "Навигация",
+        ["Главная", "Филиалы", "Аналитика", "История", "Отзывы"],
+    )
+    st.divider()
+    st.link_button(
+        "🗺️ 2ГИС • Караганда",
+        "https://2gis.kz/karaganda/search/Volna",
+        use_container_width=True,
+    )
+    st.link_button(
+        "🗺️ 2ГИС • Темиртау",
+        "https://2gis.kz/temirtau/search/Volna",
+        use_container_width=True,
+    )
+    st.divider()
+    st.caption("Караганда • Темиртау")
+
+
+if page == "Главная":
+    left_h, right_f = st.columns([3.2, 1])
+    with left_h:
+        st.title("VOLNA ANALYTICS")
+        st.caption("Мониторинг точек, рейтингов и свежих отзывов • Караганда и Темиртау")
+    with right_f:
+        selected_zone = st.selectbox(
+            "Район / город",
+            ["Все локации"] + sorted(branches["Район"].unique().tolist()),
+        )
+
+    df_view = (
+        branches
+        if selected_zone == "Все локации"
+        else branches[branches["Район"] == selected_zone]
+    )
+
+    total_pts = len(df_view)
+    avg_rt = df_view["Рейтинг"].mean() if total_pts else 0.0
+    total_rev = int(df_view["Отзывы"].sum()) if total_pts else 0
+    high_pts = int((df_view["Рейтинг"] >= 4.7).sum()) if total_pts else 0
+    high_pct = (high_pts / total_pts * 100) if total_pts else 0.0
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.markdown(
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Всего точек</span><span class="kpi-pill">{html.escape(selected_zone)}</span></div>'
+        f'<div class="kpi-val">{total_pts}</div>'
+        f'<div class="kpi-sub">Активных локаций в выборке</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+    k2.markdown(
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Средний рейтинг</span><span class="kpi-pill">MAX 5.0</span></div>'
+        f'<div class="kpi-val">{avg_rt:.2f}</div>'
+        f'<div class="kpi-sub">Средний балл по точкам</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+    k3.markdown(
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Всего оценок</span><span class="kpi-pill">2ГИС</span></div>'
+        f'<div class="kpi-val">{total_rev:,}</div>'
+        f'<div class="kpi-sub">Суммарно по выборке</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+    k4.markdown(
+        f'<div class="kpi-card">'
+        f'<div class="kpi-top"><span class="kpi-label">Рейтинг ≥ 4.7</span><span class="kpi-pill">ТОП</span></div>'
+        f'<div class="kpi-val">{high_pct:.1f}%</div>'
+        f'<div class="kpi-sub">{high_pts} из {total_pts} точек</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+
+    mid_l, mid_r = st.columns([1.3, 1])
+    with mid_l:
+        st.subheader("Средний рейтинг по районам и городам")
+        zone_stats = (
+            branches.groupby("Район", as_index=False)
+            .agg(Средний_рейтинг=("Рейтинг", "mean"), Оценок=("Отзывы", "sum"))
+            .sort_values("Средний_рейтинг", ascending=True)
+        )
+        zone_stats["Средний_рейтинг"] = zone_stats["Средний_рейтинг"].round(2)
+
+        fig_zone = px.bar(
+            zone_stats,
+            x="Средний_рейтинг",
+            y="Район",
+            orientation="h",
+            color="Средний_рейтинг",
+            color_continuous_scale=["#3b82f6", "#06b6d4", "#34d399"],
+            text="Средний_рейтинг",
+        )
+        fig_zone.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(color="#f8fafc", size=12),
+            marker_line_width=0,
+            marker_cornerradius=6,
+        )
+        st.plotly_chart(apply_dark_chart(fig_zone, height=365, x_range=[0, 5.5]), use_container_width=True)
+
+    with mid_r:
+        st.subheader("Сводка по локациям")
+        zone_table = (
+            branches.groupby("Район", as_index=False)
+            .agg(
+                Точек=("Адрес", "count"),
+                Ср_оценка=("Рейтинг", "mean"),
+                Оценок=("Отзывы", "sum"),
+            )
+            .sort_values("Ср_оценка", ascending=False)
+        )
+        zone_table["Ср_оценка"] = zone_table["Ср_оценка"].round(2)
+        render_zones_table(zone_table, height=365)
+
+    st.write("")
+    bot_l, bot_r = st.columns([1.2, 1])
+    with bot_l:
+        st.subheader("ТОП точек по рейтингу")
+        top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
+        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=350)
+
+    with bot_r:
+        st.subheader("Последние изменения рейтинга")
+        hist = get_history()
+        if hist.empty:
+            st.info("Изменений пока нет.")
+        else:
+            render_history_table(hist.head(6), height=350)
+
+
+elif page == "Филиалы":
+    st.title("📍 Список филиалов")
+    st.caption("Караганда и Темиртау")
+
+    c1, c2 = st.columns([2, 1])
+    with c1:
+        search = st.text_input("Поиск по адресу или району", placeholder="Введите улицу, микрорайон или город...")
+    with c2:
+        zone_filter = st.selectbox(
+            "Район / город",
+            ["Все"] + sorted(branches["Район"].unique().tolist()),
+        )
+
+    filtered = branches.copy()
+    if zone_filter != "Все":
+        filtered = filtered[filtered["Район"] == zone_filter]
+    if search.strip():
+        filtered = filtered[
+            filtered["Адрес"].str.contains(search, case=False, na=False)
+            | filtered["Район"].str.contains(search, case=False, na=False)
+            | filtered["Филиал"].str.contains(search, case=False, na=False)
+        ]
+
+    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=460)
+
+    st.divider()
+    st.subheader("Карточка точки")
+    options = branches["Адрес"].tolist()
+    selected = st.selectbox("Выберите точку", options)
+    row = branches[branches["Адрес"] == selected].iloc[0]
+
+    st.markdown(
+        f'<div class="glass-panel">'
+        f'<div class="review-head"><div>'
+        f'<div class="review-title">{html.escape(str(row["Адрес"]))}</div>'
+        f'<div class="review-meta">{html.escape(str(row["Район"]))}</div>'
+        f"</div>{rating_badge(float(row['Рейтинг']))}</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Рейтинг", f"{row['Рейтинг']} ⭐")
+    m2.metric("Оценок", int(row["Отзывы"]))
+    m3.metric("Район / город", row["Район"])
+
+    st.write("")
+    gis_url = (
+        "https://2gis.kz/temirtau/search/Volna"
+        if row["Район"] == "Темиртау"
+        else "https://2gis.kz/karaganda/search/Volna"
+    )
+    st.link_button("🗺️ Открыть все филиалы Volna в 2ГИС", gis_url)
+
+
+elif page == "Аналитика":
+    st.title("📈 Аналитика")
+    st.caption("Детальное сравнение всех точек сети")
+
+    st.subheader("Рейтинги по точкам")
+    fig = px.bar(
+        branches.sort_values("Рейтинг", ascending=True),
+        x="Рейтинг",
+        y="Адрес",
+        orientation="h",
+        color="Рейтинг",
+        color_continuous_scale=["#f43f5e", "#38bdf8", "#34d399"],
+        text="Рейтинг",
+    )
+    fig.update_traces(
+        textposition="outside",
+        cliponaxis=False,
+        textfont=dict(color="#f8fafc", size=11.5),
+        marker_line_width=0,
+        marker_cornerradius=5,
+    )
+    st.plotly_chart(apply_dark_chart(fig, height=680, x_range=[0, 5.5], y_font_size=11.5), use_container_width=True)
+
+    st.write("")
+    st.subheader("Количество оценок по точкам")
+    max_rev_val = int(branches["Отзывы"].max())
+    fig2 = px.bar(
+        branches.sort_values("Отзывы", ascending=True),
+        x="Отзывы",
+        y="Адрес",
+        orientation="h",
+        color="Отзывы",
+        color_continuous_scale=["#6366f1", "#38bdf8", "#34d399"],
+        text="Отзывы",
+    )
+    fig2.update_traces(
+        textposition="outside",
+        cliponaxis=False,
+        textfont=dict(color="#f8fafc", size=11.5),
+        marker_line_width=0,
+        marker_cornerradius=5,
+    )
+    st.plotly_chart(
+        apply_dark_chart(fig2, height=680, x_range=[0, int(max_rev_val * 1.15)], y_font_size=11.5),
+        use_container_width=True,
+    )
+
+
+elif page == "История":
+    h_top_l, h_top_r = st.columns([3, 1])
+    with h_top_l:
+        st.title("🕒 История")
+        st.caption("Ежедневные отзывы из 2ГИС и история изменений рейтинга филиалов")
+    with h_top_r:
+        st.write("")
+        if st.button("🔄 Обновить 2ГИС", use_container_width=True):
+            st.session_state["daily_refresh_counter"] += 1
+            load_db_reviews.clear()
+            load_daily_json_reviews.clear()
+            st.rerun()
+
+    st.subheader("Ежедневные отзывы из 2ГИС")
+    gis_history_df = get_2gis_daily_history(st.session_state["daily_refresh_counter"])
+
+    f_col1, f_col2 = st.columns([2, 1])
+    with f_col1:
+        gis_branch_filter = st.selectbox(
+            "Фильтр по филиалу",
+            ["Все филиалы"] + branches["Адрес"].tolist(),
+            key="hist_gis_branch",
+        )
+    with f_col2:
+        gis_date_search = st.text_input(
+            "Поиск по дате или тексту",
+            placeholder="Например: 07.12.2026...",
+            key="hist_gis_search",
+        )
+
+    if gis_history_df.empty:
+        st.info("Новых отзывов из 2ГИС пока нет. Когда обновится daily_reviews.json или появятся записи с источником 2ГИС — они автоматически отобразятся здесь.")
+    else:
+        view_gis = gis_history_df.copy()
+        if gis_branch_filter != "Все филиалы":
+            view_gis = view_gis[view_gis["branch"].astype(str) == gis_branch_filter]
+        if gis_date_search.strip():
+            mask = (
+                view_gis["created_at"].astype(str).str.contains(gis_date_search, case=False, na=False)
+                | view_gis["comment"].astype(str).str.contains(gis_date_search, case=False, na=False)
+                | view_gis["branch"].astype(str).str.contains(gis_date_search, case=False, na=False)
+            )
+            view_gis = view_gis[mask]
+
+        if view_gis.empty:
+            st.info("По выбранному фильтру отзывов из 2ГИС не найдено.")
+        else:
+            render_2gis_history_table(view_gis, height=400)
+
+    st.divider()
+    st.subheader("Изменения рейтинга точек")
+
+    with st.expander("➕ Записать изменение рейтинга"):
+        with st.form("history_form", clear_on_submit=True):
+            h_col1, h_col2, h_col3, h_col4 = st.columns([2.2, 1, 1, 1.2])
+            with h_col1:
+                h_branch = st.selectbox("Филиал", branches["Адрес"].tolist())
+            with h_col2:
+                old_r = st.number_input("Было", min_value=1.0, max_value=5.0, value=4.2, step=0.1)
+            with h_col3:
+                new_r = st.number_input("Стало", min_value=1.0, max_value=5.0, value=4.3, step=0.1)
+            with h_col4:
+                h_date = st.text_input("Дата", value=datetime.now().strftime("%d.%m.%Y"))
+            submitted_h = st.form_submit_button("Сохранить запись")
+            if submitted_h:
+                add_history_entry(h_branch, old_r, new_r, h_date)
+                st.success("Запись добавлена в историю.")
+                st.rerun()
+
+    hist_df = get_history()
+    if hist_df.empty:
+        st.info("Записей об изменении рейтинга пока нет.")
+    else:
+        render_history_table(hist_df, height=360)
+
+
+elif page == "Отзывы":
+    st.title("💬 Отзывы и заметки")
+    st.caption("Ручные заметки и ежедневные данные из daily_reviews.json")
+
+    _, top_btn_r = st.columns([3, 1])
+    with top_btn_r:
+        if st.button("🔄 Обновить данные", use_container_width=True):
+            st.session_state["daily_refresh_counter"] += 1
+            load_db_reviews.clear()
+            load_daily_json_reviews.clear()
+            st.rerun()
+
+    with st.form("review_form", clear_on_submit=True):
+        f_col1, f_col2 = st.columns([2.5, 1])
+        with f_col1:
+            r_branch = st.selectbox("Филиал", branches["Адрес"].tolist())
+        with f_col2:
+            r_rating = st.slider("Оценка", min_value=1, max_value=5, value=5)
+        r_comment = st.text_area("Комментарий / заметка", placeholder="Напишите отзыв или наблюдение по точке...")
+        submitted = st.form_submit_button("Добавить отзыв")
+        if submitted:
+            if r_comment.strip():
+                add_review(r_branch, r_rating, r_comment, source="Вручную")
+                load_db_reviews.clear()
+                st.success("Отзыв сохранён.")
+                st.rerun()
+            else:
+                st.warning("Введите текст комментария перед отправкой.")
+
+    st.divider()
+
+    db_rev = load_db_reviews(st.session_state["daily_refresh_counter"])
+    json_rev = load_daily_json_reviews(st.session_state["daily_refresh_counter"])
+    combined_rev = pd.concat([db_rev, json_rev], ignore_index=True)
+
+    if combined_rev.empty:
+        st.info("Отзывов пока нет.")
+    else:
+        for _, item in combined_rev.iterrows():
+            br_name = html.escape(str(item.get("branch", "Без филиала")))
+            src_name = html.escape(str(item.get("source", "Вручную")))
+            dt_name = html.escape(str(item.get("created_at", "")))
+            cmt_text = html.escape(str(item.get("comment", ""))).replace("\n", "<br>")
+            try:
+                rt_val = float(item.get("rating", 5))
+            except Exception:
+                rt_val = 5.0
+
+            st.markdown(
+                f'<div class="glass-panel">'
+                f'<div class="review-head">'
+                f'<div><span class="review-title">{br_name}</span> '
+                f'<span class="badge badge-zone" style="margin-left:8px;">{src_name}</span></div>'
+                f'<div>{rating_badge(rt_val)} <span class="review-meta" style="margin-left:8px;">{dt_name}</span></div>'
+                f"</div>"
+                f'<p class="review-body">{cmt_text}</p>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
