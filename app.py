@@ -30,11 +30,11 @@ TABLE_CSS = """
         padding: 0;
         background: transparent;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: #e2e8f0;
+        color: #f1f5f9;
     }
     .volna-table-wrap {
-        background: rgba(15, 28, 56, 0.85);
-        border: 1px solid rgba(56, 189, 248, 0.25);
+        background: rgba(15, 28, 56, 0.9);
+        border: 1px solid rgba(56, 189, 248, 0.28);
         border-radius: 16px;
         overflow: hidden;
         box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
@@ -63,21 +63,21 @@ TABLE_CSS = """
         border-bottom: 1px solid rgba(56, 189, 248, 0.28);
     }
     .volna-table tbody tr {
-        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
     .volna-table tbody tr:nth-child(even) {
-        background: rgba(255, 255, 255, 0.02);
+        background: rgba(255, 255, 255, 0.025);
     }
     .volna-table tbody tr:hover {
-        background: rgba(56, 189, 248, 0.12);
+        background: rgba(56, 189, 248, 0.14);
     }
     .volna-table td {
         padding: 11px 14px;
-        color: #e2e8f0;
+        color: #f1f5f9;
         vertical-align: middle;
     }
     .cell-main { font-weight: 700; color: #ffffff; }
-    .cell-num { font-variant-numeric: tabular-nums; font-weight: 700; color: #f1f5f9; white-space: nowrap; }
+    .cell-num { font-variant-numeric: tabular-nums; font-weight: 700; color: #f8fafc; white-space: nowrap; }
     .badge {
         display: inline-flex;
         align-items: center;
@@ -88,34 +88,31 @@ TABLE_CSS = """
         font-weight: 700;
         white-space: nowrap;
     }
-    .badge-good { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
-    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
-    .badge-bad  { background: rgba(244, 63, 94, 0.16);  color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.35); }
-    .badge-zone { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
+    .badge-good { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .badge-bad  { background: rgba(244, 63, 94, 0.18);  color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.4); }
+    .badge-zone { background: rgba(99, 102, 241, 0.22); color: #e0e7ff; border: 1px solid rgba(129, 140, 248, 0.35); }
     .gis-link {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 5px 10px;
+        padding: 6px 12px;
         border-radius: 9px;
-        background: rgba(14, 165, 233, 0.18);
-        border: 1px solid rgba(56, 189, 248, 0.42);
-        color: #7dd3fc !important;
+        background: linear-gradient(90deg, #0284c7, #2563eb);
+        border: 1px solid rgba(125, 211, 252, 0.5);
+        color: #ffffff !important;
         text-decoration: none;
         font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
-        transition: all 0.15s ease;
     }
     .gis-link:hover {
-        background: rgba(14, 165, 233, 0.35);
-        color: #ffffff !important;
-        border-color: #38bdf8;
+        background: linear-gradient(90deg, #0ea5e9, #3b82f6);
     }
     .bar-track {
         width: 76px;
         height: 7px;
-        background: rgba(148, 163, 184, 0.18);
+        background: rgba(148, 163, 184, 0.2);
         border-radius: 999px;
         overflow: hidden;
         display: inline-block;
@@ -137,20 +134,20 @@ st.markdown(
 
     :root {
         --bg-deep: #060d1f;
-        --card-bg: rgba(15, 28, 56, 0.78);
-        --card-border: rgba(56, 189, 248, 0.22);
-        --card-border-hover: rgba(56, 189, 248, 0.55);
+        --card-bg: rgba(15, 28, 56, 0.85);
+        --card-border: rgba(56, 189, 248, 0.25);
+        --card-border-hover: rgba(56, 189, 248, 0.6);
         --ink: #f8fafc;
-        --muted: #94a3b8;
+        --muted: #cbd5e1;
         --cyan: #38bdf8;
         --blue: #3b82f6;
         --indigo: #6366f1;
         --good: #34d399;
-        --good-bg: rgba(16, 185, 129, 0.16);
+        --good-bg: rgba(16, 185, 129, 0.18);
         --warn: #fbbf24;
-        --warn-bg: rgba(245, 158, 11, 0.16);
+        --warn-bg: rgba(245, 158, 11, 0.18);
         --bad: #fb7185;
-        --bad-bg: rgba(244, 63, 94, 0.16);
+        --bad-bg: rgba(244, 63, 94, 0.18);
     }
 
     html, body, [class*="css"] {
@@ -173,6 +170,14 @@ st.markdown(
         padding-bottom: 3rem;
     }
 
+    .stMarkdown, .stMarkdown p, .stCaption, span, small {
+        color: #f1f5f9 !important;
+    }
+
+    .stCaption {
+        color: #94a3b8 !important;
+    }
+
     h1, h2, h3 {
         font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
         letter-spacing: -0.02em;
@@ -188,13 +193,13 @@ st.markdown(
     }
 
     h2 {
-        color: #f1f5f9 !important;
+        color: #f8fafc !important;
         font-size: 21px !important;
         font-weight: 700 !important;
     }
 
     h3 {
-        color: #e2e8f0 !important;
+        color: #f1f5f9 !important;
         font-size: 17px !important;
         font-weight: 700 !important;
         margin-bottom: 0.6rem !important;
@@ -266,37 +271,24 @@ st.markdown(
         color: #ffffff !important;
     }
 
-    section[data-testid="stSidebar"] a[kind="secondary"] {
-        background: linear-gradient(90deg, rgba(14, 165, 233, 0.2), rgba(59, 130, 246, 0.2)) !important;
-        border: 1px solid rgba(56, 189, 248, 0.4) !important;
-        border-radius: 12px !important;
-        color: #ffffff !important;
-        font-weight: 700 !important;
-    }
-
-    section[data-testid="stSidebar"] a[kind="secondary"]:hover {
-        background: linear-gradient(90deg, rgba(14, 165, 233, 0.38), rgba(59, 130, 246, 0.38)) !important;
-        border-color: #38bdf8 !important;
-    }
-
     div[data-baseweb="select"] > div,
     div[data-baseweb="input"] > div,
     div[data-baseweb="textarea"] > div {
-        background-color: rgba(15, 28, 56, 0.85) !important;
-        border-color: rgba(56, 189, 248, 0.3) !important;
+        background-color: rgba(15, 28, 56, 0.9) !important;
+        border-color: rgba(56, 189, 248, 0.35) !important;
         border-radius: 12px !important;
-        color: #f8fafc !important;
+        color: #ffffff !important;
     }
 
     label, .stSelectbox label, .stTextInput label, .stTextArea label, .stSlider label {
-        color: #cbd5e1 !important;
+        color: #e2e8f0 !important;
         font-weight: 600 !important;
     }
 
     .kpi-card {
         position: relative;
         overflow: hidden;
-        background: linear-gradient(145deg, rgba(16, 31, 62, 0.88), rgba(10, 20, 42, 0.92));
+        background: linear-gradient(145deg, rgba(16, 31, 62, 0.9), rgba(10, 20, 42, 0.94));
         border: 1px solid var(--card-border);
         border-radius: 18px;
         padding: 18px 20px;
@@ -368,10 +360,62 @@ st.markdown(
         white-space: nowrap;
     }
 
-    .badge-good { background: var(--good-bg); color: var(--good); border: 1px solid rgba(52, 211, 153, 0.35); }
-    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.35); }
-    .badge-bad  { background: var(--bad-bg);  color: var(--bad);  border: 1px solid rgba(251, 113, 133, 0.35); }
-    .badge-zone { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
+    .badge-good { background: var(--good-bg); color: var(--good); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .badge-bad  { background: var(--bad-bg);  color: var(--bad);  border: 1px solid rgba(251, 113, 133, 0.4); }
+    .badge-zone { background: rgba(99, 102, 241, 0.22); color: #e0e7ff; border: 1px solid rgba(129, 140, 248, 0.35); }
+
+    .gis-card-item {
+        background: linear-gradient(135deg, rgba(16, 31, 62, 0.92), rgba(11, 22, 46, 0.95));
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 14px;
+        padding: 13px 18px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
+    }
+
+    .gis-card-item:hover {
+        border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .gis-card-addr {
+        font-size: 15px;
+        font-weight: 700;
+        color: #ffffff !important;
+    }
+
+    .gis-card-sub {
+        font-size: 12.5px;
+        color: #cbd5e1 !important;
+        margin-top: 3px;
+    }
+
+    .gis-open-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 11px;
+        background: linear-gradient(90deg, #0284c7 0%, #2563eb 100%);
+        border: 1px solid rgba(125, 211, 252, 0.55);
+        color: #ffffff !important;
+        text-decoration: none !important;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(2, 132, 199, 0.38);
+    }
+
+    .gis-open-btn:hover {
+        background: linear-gradient(90deg, #0ea5e9 0%, #3b82f6 100%);
+        border-color: #ffffff;
+    }
 
     .glass-panel {
         background: var(--card-bg);
@@ -406,7 +450,7 @@ st.markdown(
     .review-body {
         font-size: 14px;
         line-height: 1.55;
-        color: #cbd5e1;
+        color: #e2e8f0;
         margin: 8px 0 0 0;
     }
 
@@ -425,20 +469,21 @@ st.markdown(
         padding: 14px 18px;
     }
 
-    .stButton > button, .stFormSubmitButton > button {
+    .stButton > button, .stFormSubmitButton > button, a[data-testid="stLinkButton"] {
         background: linear-gradient(90deg, #0284c7 0%, #2563eb 100%) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(125, 211, 252, 0.4) !important;
+        border: 1px solid rgba(125, 211, 252, 0.5) !important;
         border-radius: 12px !important;
         font-weight: 700 !important;
-        font-size: 14px !important;
-        min-height: 42px;
+        font-size: 13.5px !important;
+        min-height: 40px;
         box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
     }
 
-    .stButton > button:hover, .stFormSubmitButton > button:hover {
+    .stButton > button:hover, .stFormSubmitButton > button:hover, a[data-testid="stLinkButton"]:hover {
         background: linear-gradient(90deg, #0ea5e9 0%, #3b82f6 100%) !important;
-        border-color: #7dd3fc !important;
+        border-color: #ffffff !important;
+        color: #ffffff !important;
     }
 
     hr {
@@ -662,7 +707,7 @@ def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int 
         gis_cell = f"<td>{gis_link_html(make_2gis_url(str(r['Адрес']), str(r['Район'])))}</td>" if show_gis else ""
         rows_html.append(
             f"<tr>"
-            f'<td class="cell-num" style="color:#64748b; width:38px;">{idx}</td>'
+            f'<td class="cell-num" style="color:#94a3b8; width:38px;">{idx}</td>'
             f'<td class="cell-main">{addr}</td>'
             f'<td><span class="badge badge-zone">{zone}</span></td>'
             f"<td>{rating_badge(rt)}</td>"
@@ -711,10 +756,10 @@ def render_history_table(df: pd.DataFrame, height: int = 365):
         rows_html.append(
             f"<tr>"
             f'<td class="cell-main">{br}</td>'
-            f'<td class="cell-num" style="color:#94a3b8;">{old_r:.1f}</td>'
+            f'<td class="cell-num" style="color:#cbd5e1;">{old_r:.1f}</td>'
             f"<td>{rating_badge(new_r)}</td>"
             f"<td>{delta_badge(diff)}</td>"
-            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f'<td style="color:#cbd5e1; font-size:12.5px; white-space:nowrap;">{dt}</td>'
             f"</tr>"
         )
     render_html_table(
@@ -739,7 +784,7 @@ def render_2gis_history_table(df: pd.DataFrame, height: int = 440):
             f'<td class="cell-main">{br}</td>'
             f"<td>{rating_badge(rt_val)}</td>"
             f"<td>{cmt}</td>"
-            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f'<td style="color:#cbd5e1; font-size:12.5px; white-space:nowrap;">{dt}</td>'
             f"</tr>"
         )
     render_html_table(
@@ -971,7 +1016,7 @@ elif page == "Филиалы":
 
 elif page == "2ГИС":
     st.title("🗺️ Быстрый переход в 2ГИС по районам и городам")
-    st.caption("Выберите локацию — и переходите сразу в 2ГИС по нужному адресу")
+    st.caption("Выберите район или город (Майкудук, Сортировка, Темиртау, Юго-Восток, Центр и др.) и перейдите по нужному адресу")
 
     all_zones = sorted(branches["Район"].unique().tolist())
     g_col1, g_col2 = st.columns([1.4, 2.6])
@@ -1003,27 +1048,27 @@ elif page == "2ГИС":
     if zone_df.empty:
         st.info("По этому фильтру точек не найдено.")
     else:
-        render_branches_table(
-            zone_df,
-            max_reviews=int(branches["Отзывы"].max()),
-            height=420,
-            show_gis=True,
-        )
-
-        st.write("")
-        st.subheader("Прямые кнопки перехода в 2ГИС")
         for _, r in zone_df.iterrows():
-            c_addr, c_meta, c_btn = st.columns([3.2, 1.3, 1.3])
-            with c_addr:
-                st.markdown(f"**{html.escape(str(r['Адрес']))}**")
-            with c_meta:
-                st.caption(f"{html.escape(str(r['Район']))} • ★ {float(r['Рейтинг']):.1f}")
-            with c_btn:
-                st.link_button(
-                    "Открыть в 2ГИС",
-                    make_2gis_url(str(r["Адрес"]), str(r["Район"])),
-                    use_container_width=True,
-                )
+            addr_esc = html.escape(str(r["Адрес"]))
+            zone_esc = html.escape(str(r["Район"]))
+            rt_val = float(r["Рейтинг"])
+            rev_val = int(r["Отзывы"])
+            url_esc = html.escape(make_2gis_url(str(r["Адрес"]), str(r["Район"])), quote=True)
+
+            st.markdown(
+                f'<div class="gis-card-item">'
+                f"<div>"
+                f'<div class="gis-card-addr">{addr_esc}</div>'
+                f'<div class="gis-card-sub">'
+                f'<span class="badge badge-zone">{zone_esc}</span> '
+                f'<span style="margin-left:8px;">★ {rt_val:.1f}</span> '
+                f'<span style="margin-left:8px; color:#94a3b8;">• {rev_val} оценок</span>'
+                f"</div>"
+                f"</div>"
+                f'<a class="gis-open-btn" href="{url_esc}" target="_blank" rel="noopener noreferrer">🗺️ Открыть в 2ГИС</a>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
 
 
 elif page == "Аналитика":
