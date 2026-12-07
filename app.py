@@ -9,8 +9,9 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Volna Monitor",
-    page_icon="📊",
+    page_icon="🌊",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 BASE_DIR = Path(__file__).parent
@@ -20,146 +21,314 @@ DAILY_REVIEWS_PATH = BASE_DIR / "daily_reviews.json"
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
     :root {
-        --navy: #07152e;
-        --navy-light: #102b55;
-        --blue: #1769e0;
-        --text: #142744;
-        --muted: #536783;
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --surface-alt: #f8faff;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --accent-soft: #eff6ff;
+        --good: #059669;
+        --good-bg: #ecfdf5;
+        --warn: #d97706;
+        --warn-bg: #fffbeb;
+        --bad: #dc2626;
+        --bad-bg: #fef2f2;
+        --sidebar-bg: #0b1324;
+        --sidebar-border: #1e293b;
     }
 
     html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        color: var(--ink);
     }
 
     .stApp {
-        background: #edf3fb;
-        color: var(--text);
+        background-color: var(--bg);
     }
 
     .block-container {
-        max-width: 1650px;
-        padding-top: 1.8rem;
-        padding-bottom: 3rem;
+        max-width: 1560px;
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+    }
+
+    /* Типографика */
+    h1, h2, h3 {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        letter-spacing: -0.02em;
     }
 
     h1 {
-        color: #0a1c3b !important;
-        font-size: 32px !important;
-        font-weight: 900 !important;
-        letter-spacing: -0.7px;
-        margin-bottom: 0.2rem !important;
+        color: var(--ink) !important;
+        font-size: 30px !important;
+        font-weight: 800 !important;
+        margin-bottom: 0.15rem !important;
     }
 
     h2 {
-        color: #102b55 !important;
-        font-size: 24px !important;
-        font-weight: 800 !important;
-    }
-
-    h3 {
-        color: #153765 !important;
-        font-size: 19px !important;
-        font-weight: 800 !important;
-    }
-
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #06142c 0%, #0b2144 55%, #123568 100%);
-        border-right: 1px solid #1d3d69;
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: #ffffff !important;
-    }
-
-    section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-        background: transparent;
-        border-radius: 9px;
-        padding: 9px 12px;
-        font-size: 15px;
-        font-weight: 600;
-    }
-
-    section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-        background: #183b70;
-    }
-
-    section[data-testid="stSidebar"] a[kind="secondary"] {
-        background: #1769e0 !important;
-        border: 1px solid #3987f5 !important;
-        border-radius: 10px !important;
-        color: #ffffff !important;
+        color: var(--ink) !important;
+        font-size: 20px !important;
         font-weight: 700 !important;
     }
 
+    h3 {
+        color: var(--ink) !important;
+        font-size: 17px !important;
+        font-weight: 700 !important;
+    }
+
+    /* Сайдбар */
+    section[data-testid="stSidebar"] {
+        background-color: var(--sidebar-bg);
+        border-right: 1px solid var(--sidebar-border);
+    }
+
+    section[data-testid="stSidebar"] * {
+        color: #e2e8f0 !important;
+    }
+
+    section[data-testid="stSidebar"] .stCaption {
+        color: #94a3b8 !important;
+    }
+
+    .brand-box {
+        padding: 4px 2px 12px 2px;
+    }
+
+    .brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        color: #ffffff !important;
+        letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: #3b82f6;
+        box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #94a3b8 !important;
+        margin-bottom: 6px;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+        gap: 4px;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label {
+        background: transparent !important;
+        border: 1px solid transparent;
+        border-radius: 10px !important;
+        padding: 9px 12px !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        color: #cbd5e1 !important;
+        transition: all 0.15s ease;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #ffffff !important;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label[data-checked="true"] {
+        background: rgba(37, 99, 235, 0.22) !important;
+        border-color: rgba(96, 165, 250, 0.45) !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+    }
+
+    section[data-testid="stSidebar"] a[kind="secondary"] {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+        border-radius: 10px !important;
+        color: #f8fafc !important;
+        font-weight: 600 !important;
+        transition: all 0.15s ease;
+    }
+
+    section[data-testid="stSidebar"] a[kind="secondary"]:hover {
+        background: rgba(37, 99, 235, 0.28) !important;
+        border-color: #60a5fa !important;
+    }
+
+    /* Заголовок страницы */
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 12px;
+    }
+
+    .page-sub {
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    /* KPI карточки */
     .kpi-card {
-        background: #ffffff;
-        border: 1px solid #dce7f5;
-        border-top: 4px solid #1769e0;
-        border-radius: 15px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
         padding: 18px 20px;
-        box-shadow: 0 5px 18px rgba(12, 39, 78, 0.06);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
     }
 
     .kpi-label {
-        font-size: 13px;
-        color: #536783;
+        font-size: 12px;
         font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+    }
+
+    .kpi-pill {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
     }
 
     .kpi-val {
-        font-size: 29px;
-        font-weight: 900;
-        color: #0b2852;
-        margin-top: 6px;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.1;
     }
 
     .kpi-sub {
-        font-size: 12px;
-        color: #1769e0;
-        font-weight: 700;
-        margin-top: 4px;
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 6px;
     }
 
+    /* Карточка точки */
+    .branch-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 22px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Карточки отзывов */
     .review-card {
-        background: #ffffff;
-        border: 1px solid #dce7f5;
-        border-left: 4px solid #1769e0;
-        border-radius: 12px;
-        padding: 14px 18px;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 8px rgba(12, 39, 78, 0.04);
-    }
-
-    .stButton button, .stFormSubmitButton button {
-        background: #1769e0;
-        color: #ffffff !important;
-        border: none;
-        border-radius: 10px;
-        font-size: 15px;
-        font-weight: 800;
-        min-height: 42px;
-    }
-
-    .stButton button:hover, .stFormSubmitButton button:hover {
-        background: #0b4fb5;
-    }
-
-    div[data-testid="stDataFrame"], div[data-testid="stPlotlyChart"] {
-        background: #ffffff;
-        border: 1px solid #dce7f5;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 14px;
-        padding: 6px;
-        box-shadow: 0 3px 12px rgba(12, 39, 78, 0.05);
+        padding: 16px 18px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .review-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .review-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--ink);
+    }
+
+    .review-meta {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .review-body {
+        font-size: 14px;
+        line-height: 1.55;
+        color: #334155;
+        margin: 0;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .badge-good { background: var(--good-bg); color: var(--good); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-bad  { background: var(--bad-bg); color: var(--bad); }
+    .badge-src  { background: #f1f5f9; color: #475569; font-weight: 600; }
+
+    /* Кнопки */
+    .stButton > button, .stFormSubmitButton > button {
+        background-color: var(--accent) !important;
+        color: #ffffff !important;
+        border: 1px solid var(--accent) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        font-size: 14px !important;
+        padding: 0.45rem 1rem !important;
+        min-height: 40px;
+        transition: all 0.15s ease;
+    }
+
+    .stButton > button:hover, .stFormSubmitButton > button:hover {
+        background-color: var(--accent-hover) !important;
+        border-color: var(--accent-hover) !important;
+    }
+
+    /* Таблицы и графики */
+    div[data-testid="stDataFrame"], div[data-testid="stPlotlyChart"] {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 8px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
 
     hr {
-        border-color: #d7e2f0 !important;
+        border-color: var(--border) !important;
+        margin: 1.25rem 0 !important;
     }
 
-    footer {
+    footer, #MainMenu {
         visibility: hidden;
     }
     </style>
@@ -300,31 +469,60 @@ branches = pd.DataFrame(
 )
 
 
-def style_branch_col(df: pd.DataFrame):
-    if "Филиал" not in df.columns:
-        return df
-    return df.style.map(
-        lambda _: "color: #1769e0; font-weight: bold;",
-        subset=["Филиал"],
+def rating_badge(val: float) -> str:
+    if val >= 4.7:
+        return f'<span class="badge badge-good">★ {val:.1f}</span>'
+    if val >= 4.2:
+        return f'<span class="badge badge-warn">★ {val:.1f}</span>'
+    return f'<span class="badge badge-bad">★ {val:.1f}</span>'
+
+
+def apply_chart_theme(fig, height=340, x_range=None, y_font_size=12):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Inter, sans-serif", color="#334155"),
+        margin=dict(l=12, r=36, t=16, b=24),
+        coloraxis_showscale=False,
+        xaxis=dict(
+            range=x_range,
+            gridcolor="#eef2f6",
+            zerolinecolor="#e2e8f0",
+            title=None,
+        ),
+        yaxis=dict(
+            gridcolor="#eef2f6",
+            tickfont=dict(color="#0f172a", size=y_font_size, weight=600),
+            title=None,
+        ),
     )
+    return fig
 
 
 with st.sidebar:
-    st.markdown("# 📊 VOLNA")
-    st.caption("Мониторинг филиалов")
+    st.markdown(
+        """
+        <div class="brand-box">
+            <div class="brand-badge"><span class="brand-dot"></span>VOLNA</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption("Мониторинг рейтингов и отзывов")
     st.divider()
     page = st.radio(
-        "НАВИГАЦИЯ",
+        "Разделы",
         ["Главная", "Филиалы", "Аналитика", "История", "Отзывы"],
     )
     st.divider()
     st.link_button(
-        "🗺️ 2ГИС • Караганда",
+        "2ГИС • Караганда",
         "https://2gis.kz/karaganda/search/Volna",
         use_container_width=True,
     )
     st.link_button(
-        "🗺️ 2ГИС • Темиртау",
+        "2ГИС • Темиртау",
         "https://2gis.kz/temirtau/search/Volna",
         use_container_width=True,
     )
@@ -333,10 +531,17 @@ with st.sidebar:
 
 
 if page == "Главная":
-    left_h, right_f = st.columns([3, 1])
+    left_h, right_f = st.columns([3.2, 1])
     with left_h:
-        st.title("VOLNA ANALYTICS")
-        st.caption("Мониторинг точек и рейтингов • Караганда и Темиртау")
+        st.markdown(
+            """
+            <div class="page-header">
+                <h1>Volna Analytics</h1>
+                <div class="page-sub">Сводка по точкам, средним оценкам и динамике рейтингов</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     with right_f:
         selected_zone = st.selectbox(
             "Район / город",
@@ -357,25 +562,49 @@ if page == "Главная":
 
     k1, k2, k3, k4 = st.columns(4)
     k1.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Всего точек</div><div class="kpi-val">{total_pts}</div><div class="kpi-sub">{selected_zone}</div></div>',
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Всего точек</span><span class="kpi-pill">{selected_zone}</span></div>
+            <div class="kpi-val">{total_pts}</div>
+            <div class="kpi-sub">Активных локаций в выборке</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
     k2.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Средний рейтинг</div><div class="kpi-val">{avg_rt:.2f}</div><div class="kpi-sub">По шкале до 5.0</div></div>',
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Средний рейтинг</span><span class="kpi-pill">MAX 5.0</span></div>
+            <div class="kpi-val">{avg_rt:.2f}</div>
+            <div class="kpi-sub">Среднее значение по точкам</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
     k3.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Всего оценок</div><div class="kpi-val">{total_rev}</div><div class="kpi-sub">Суммарно по выборке</div></div>',
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Всего оценок</span><span class="kpi-pill">2ГИС</span></div>
+            <div class="kpi-val">{total_rev:,}</div>
+            <div class="kpi-sub">Суммарное число отзывов</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
     k4.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Рейтинг ≥ 4.7</div><div class="kpi-val">{high_pct:.1f}%</div><div class="kpi-sub">{high_pts} из {total_pts} точек</div></div>',
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Рейтинг ≥ 4.7</span><span class="kpi-pill">ТОП</span></div>
+            <div class="kpi-val">{high_pct:.1f}%</div>
+            <div class="kpi-sub">{high_pts} из {total_pts} точек с высоким баллом</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
     st.write("")
 
-    mid_l, mid_r = st.columns([1.3, 1])
+    mid_l, mid_r = st.columns([1.35, 1])
     with mid_l:
         st.subheader("Средний рейтинг по районам и городам")
         zone_stats = (
@@ -391,36 +620,37 @@ if page == "Главная":
             y="Район",
             orientation="h",
             color="Средний_рейтинг",
-            color_continuous_scale="Blues",
+            color_continuous_scale=["#93c5fd", "#2563eb", "#1e3a8a"],
             text="Средний_рейтинг",
         )
-        fig_zone.update_traces(textposition="outside", cliponaxis=False)
-        fig_zone.update_layout(
-            xaxis_range=[0, 5.5],
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-            height=340,
-            margin=dict(l=20, r=40, t=20, b=30),
-            yaxis=dict(tickfont=dict(color="#1769e0", size=12)),
+        fig_zone.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            marker_line_width=0,
+            marker_cornerradius=6,
         )
-        st.plotly_chart(fig_zone, use_container_width=True)
+        st.plotly_chart(apply_chart_theme(fig_zone, height=340, x_range=[0, 5.4]), use_container_width=True)
 
     with mid_r:
-        st.subheader("Разбивка по локациям")
-        zone_table = branches.groupby("Район", as_index=False).agg(
-            Точек=("Адрес", "count"),
-            Ср_оценка=("Рейтинг", "mean"),
-            Оценок=("Отзывы", "sum"),
+        st.subheader("Сводка по локациям")
+        zone_table = (
+            branches.groupby("Район", as_index=False)
+            .agg(
+                Точек=("Адрес", "count"),
+                Ср_оценка=("Рейтинг", "mean"),
+                Оценок=("Отзывы", "sum"),
+            )
+            .sort_values("Ср_оценка", ascending=False)
         )
         zone_table["Ср_оценка"] = zone_table["Ср_оценка"].round(2)
         st.dataframe(zone_table, use_container_width=True, hide_index=True, height=340)
 
     bot_l, bot_r = st.columns([1.15, 1])
     with bot_l:
-        st.subheader("ТОП точек по рейтингу")
+        st.subheader("Лидеры рейтинга")
         top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
         st.dataframe(
-            style_branch_col(top_df[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
+            top_df[["Адрес", "Район", "Рейтинг", "Отзывы"]],
             use_container_width=True,
             hide_index=True,
         )
@@ -448,12 +678,19 @@ if page == "Главная":
 
 
 elif page == "Филиалы":
-    st.title("📍 Список филиалов")
-    st.caption("Караганда и Темиртау")
+    st.markdown(
+        """
+        <div class="page-header">
+            <h1>Филиалы</h1>
+            <div class="page-sub">Поиск по точкам и детальная карточка каждого филиала</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     c1, c2 = st.columns([2, 1])
     with c1:
-        search = st.text_input("Поиск по филиалу или району")
+        search = st.text_input("Поиск по адресу или району", placeholder="Например: Гоголя, Степной, Темиртау...")
     with c2:
         zone_filter = st.selectbox(
             "Район / город",
@@ -465,36 +702,63 @@ elif page == "Филиалы":
         filtered = filtered[filtered["Район"] == zone_filter]
     if search.strip():
         filtered = filtered[
-            filtered["Филиал"].str.contains(search, case=False, na=False)
+            filtered["Адрес"].str.contains(search, case=False, na=False)
             | filtered["Район"].str.contains(search, case=False, na=False)
+            | filtered["Филиал"].str.contains(search, case=False, na=False)
         ]
 
     st.dataframe(
-        style_branch_col(filtered[["Филиал", "Район", "Рейтинг", "Отзывы"]]),
+        filtered[["Адрес", "Район", "Рейтинг", "Отзывы"]],
         use_container_width=True,
         hide_index=True,
     )
 
     st.divider()
-    options = branches["Филиал"].tolist()
-    selected = st.selectbox("Карточка точки", options)
-    row = branches[branches["Филиал"] == selected].iloc[0]
+    st.subheader("Карточка точки")
+    options = branches["Адрес"].tolist()
+    selected = st.selectbox("Выберите филиал", options, label_visibility="collapsed")
+    row = branches[branches["Адрес"] == selected].iloc[0]
+
+    st.markdown(
+        f"""
+        <div class="branch-panel">
+            <div class="review-head">
+                <div>
+                    <div class="review-title">{row['Адрес']}</div>
+                    <div class="review-meta">{row['Район']}</div>
+                </div>
+                {rating_badge(float(row['Рейтинг']))}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write("")
 
     m1, m2, m3 = st.columns(3)
-    m1.metric("Рейтинг", f"{row['Рейтинг']} ⭐")
-    m2.metric("Оценок", int(row["Отзывы"]))
+    m1.metric("Рейтинг", f"{row['Рейтинг']:.1f} / 5.0")
+    m2.metric("Оценок", f"{int(row['Отзывы']):,}")
     m3.metric("Район / город", row["Район"])
 
+    st.write("")
     gis_url = (
         "https://2gis.kz/temirtau/search/Volna"
         if row["Район"] == "Темиртау"
         else "https://2gis.kz/karaganda/search/Volna"
     )
-    st.link_button("🗺️ Открыть все филиалы Volna в 2ГИС", gis_url)
+    st.link_button("Открыть в 2ГИС", gis_url)
 
 
 elif page == "Аналитика":
-    st.title("📈 Аналитика")
+    st.markdown(
+        """
+        <div class="page-header">
+            <h1>Аналитика</h1>
+            <div class="page-sub">Сравнение всех филиалов по рейтингу и количеству оценок</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     st.subheader("Рейтинги по точкам")
     fig = px.bar(
@@ -503,19 +767,19 @@ elif page == "Аналитика":
         y="Адрес",
         orientation="h",
         color="Рейтинг",
-        color_continuous_scale="Blues",
+        color_continuous_scale=["#93c5fd", "#2563eb", "#1e3a8a"],
         text="Рейтинг",
     )
-    fig.update_traces(textposition="outside", cliponaxis=False)
-    fig.update_layout(
-        xaxis_range=[0, 5.5],
-        plot_bgcolor="white",
-        paper_bgcolor="white",
-        height=680,
-        margin=dict(l=20, r=40, t=20, b=30),
-        yaxis=dict(tickfont=dict(color="#1769e0", size=11)),
+    fig.update_traces(
+        textposition="outside",
+        cliponaxis=False,
+        marker_line_width=0,
+        marker_cornerradius=5,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(
+        apply_chart_theme(fig, height=660, x_range=[0, 5.4], y_font_size=11.5),
+        use_container_width=True,
+    )
 
     st.subheader("Количество оценок по точкам")
     fig2 = px.bar(
@@ -524,22 +788,31 @@ elif page == "Аналитика":
         y="Адрес",
         orientation="h",
         color="Отзывы",
-        color_continuous_scale="Blues",
+        color_continuous_scale=["#bfdbfe", "#3b82f6", "#1d4ed8"],
         text="Отзывы",
     )
-    fig2.update_traces(textposition="outside", cliponaxis=False)
-    fig2.update_layout(
-        plot_bgcolor="white",
-        paper_bgcolor="white",
-        height=680,
-        margin=dict(l=20, r=50, t=20, b=30),
-        yaxis=dict(tickfont=dict(color="#1769e0", size=11)),
+    fig2.update_traces(
+        textposition="outside",
+        cliponaxis=False,
+        marker_line_width=0,
+        marker_cornerradius=5,
     )
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(
+        apply_chart_theme(fig2, height=660, y_font_size=11.5),
+        use_container_width=True,
+    )
 
 
 elif page == "История":
-    st.title("🕒 История изменений")
+    st.markdown(
+        """
+        <div class="page-header">
+            <h1>История изменений</h1>
+            <div class="page-sub">Журнал изменений рейтингов по точкам</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     history = get_history()
 
     if history.empty:
@@ -554,22 +827,35 @@ elif page == "История":
             markers=True,
             title="Динамика рейтингов по записям",
         )
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(family="Inter, sans-serif", color="#334155"),
+            height=400,
+        )
         st.plotly_chart(fig, use_container_width=True)
 
 
 elif page == "Отзывы":
-    st.title("💬 Отзывы (ежедневная лента)")
-    st.caption("Данные обновляются раз в сутки (кэш 24 часа) или по кнопке обновления")
+    st.markdown(
+        """
+        <div class="page-header">
+            <h1>Отзывы</h1>
+            <div class="page-sub">Ежедневная лента и ручное добавление отзывов</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     col_top1, col_top2 = st.columns([3, 1])
     with col_top1:
         filter_branch = st.selectbox(
             "Фильтр по филиалу",
-            ["Все филиалы"] + branches["Филиал"].tolist(),
+            ["Все филиалы"] + branches["Адрес"].tolist(),
         )
     with col_top2:
         st.write("")
-        if st.button("🔄 Обновить ленту сейчас", use_container_width=True):
+        if st.button("Обновить ленту", use_container_width=True):
             st.session_state["daily_refresh_counter"] += 1
             load_daily_json_reviews.clear()
             load_db_reviews.clear()
@@ -581,23 +867,32 @@ elif page == "Отзывы":
     reviews = pd.concat([json_reviews, db_reviews], ignore_index=True)
 
     if filter_branch != "Все филиалы" and not reviews.empty:
-        reviews = reviews[reviews["branch"] == filter_branch]
+        reviews = reviews[reviews["branch"].astype(str).str.contains(filter_branch, case=False, na=False)]
 
     st.subheader("Свежие отзывы")
     if reviews.empty:
-        st.info("Отзывов пока нет. Добавьте отзыв ниже или наполните daily_reviews.json через ежедневный скрипт.")
+        st.info("Отзывов пока нет. Добавьте отзыв ниже или обновите daily_reviews.json.")
     else:
         for _, r in reviews.iterrows():
-            rating_num = int(r["rating"]) if pd.notna(r["rating"]) and str(r["rating"]).isdigit() else 0
-            stars = "⭐" * rating_num if rating_num > 0 else ""
+            raw_rating = r.get("rating", 0)
+            try:
+                rating_val = float(raw_rating)
+            except Exception:
+                rating_val = 0.0
             src = r.get("source", "2ГИС") or "2ГИС"
             dt = r.get("created_at", "") or ""
             st.markdown(
                 f"""
                 <div class="review-card">
-                    <strong>{r['branch']}</strong>  •  {stars} ({r['rating']}/5)<br>
-                    <small>Источник: {src}  |  {dt}</small>
-                    <p style="margin-top: 8px; margin-bottom: 0;">{r['comment']}</p>
+                    <div class="review-head">
+                        <div class="review-title">{r['branch']}</div>
+                        <div>
+                            {rating_badge(rating_val)}
+                            <span class="badge badge-src">{src}</span>
+                        </div>
+                    </div>
+                    <div class="review-meta">{dt}</div>
+                    <p class="review-body" style="margin-top: 8px;">{r['comment']}</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -607,10 +902,10 @@ elif page == "Отзывы":
     st.subheader("Добавить отзыв")
 
     with st.form("review_form", clear_on_submit=True):
-        branch = st.selectbox("Филиал", branches["Филиал"].tolist())
+        branch = st.selectbox("Филиал", branches["Адрес"].tolist())
         rating = st.slider("Оценка", 1, 5, 5)
         source = st.selectbox("Источник", ["2ГИС", "Вручную"])
-        comment = st.text_area("Текст отзыва")
+        comment = st.text_area("Текст отзыва", placeholder="Напишите комментарий клиента...")
         submitted = st.form_submit_button("Сохранить отзыв")
 
         if submitted:
@@ -623,4 +918,4 @@ elif page == "Отзывы":
                 st.rerun()
 
 st.divider()
-st.caption("Volna Monitor • Полная сборка")
+st.caption("Volna Monitor")
