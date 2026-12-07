@@ -3,6 +3,7 @@ import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import plotly.express as px
@@ -91,6 +92,26 @@ TABLE_CSS = """
     .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
     .badge-bad  { background: rgba(244, 63, 94, 0.16);  color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.35); }
     .badge-zone { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
+    .gis-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 9px;
+        background: rgba(14, 165, 233, 0.18);
+        border: 1px solid rgba(56, 189, 248, 0.42);
+        color: #7dd3fc !important;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+    }
+    .gis-link:hover {
+        background: rgba(14, 165, 233, 0.35);
+        color: #ffffff !important;
+        border-color: #38bdf8;
+    }
     .bar-track {
         width: 76px;
         height: 7px;
@@ -588,6 +609,17 @@ branches = pd.DataFrame(
 )
 
 
+def make_2gis_url(address: str, zone: str) -> str:
+    city = "temirtau" if zone == "Темиртау" else "karaganda"
+    query = quote(f"Volna {address}")
+    return f"https://2gis.kz/{city}/search/{query}"
+
+
+branches["2ГИС"] = [
+    make_2gis_url(addr, zone) for addr, zone in zip(branches["Адрес"], branches["Район"])
+]
+
+
 def rating_badge(val: float) -> str:
     if val >= 4.7:
         return f'<span class="badge badge-good">★ {val:.1f}</span>'
@@ -604,6 +636,11 @@ def delta_badge(diff: float) -> str:
     return '<span class="badge badge-zone">0.0</span>'
 
 
+def gis_link_html(url: str) -> str:
+    safe_url = html.escape(url, quote=True)
+    return f'<a class="gis-link" href="{safe_url}" target="_blank" rel="noopener noreferrer">🗺️ В 2ГИС</a>'
+
+
 def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
     full_html = (
         f"<!DOCTYPE html><html><head>{TABLE_CSS}</head><body>"
@@ -614,7 +651,7 @@ def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
     components.html(full_html, height=height, scrolling=False)
 
 
-def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 380):
+def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 380, show_gis: bool = True):
     rows_html = []
     for idx, (_, r) in enumerate(df.iterrows(), start=1):
         addr = html.escape(str(r["Адрес"]))
@@ -622,6 +659,7 @@ def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int 
         rt = float(r["Рейтинг"])
         rev = int(r["Отзывы"])
         pct = min(100, int(rev / max(max_reviews, 1) * 100))
+        gis_cell = f"<td>{gis_link_html(make_2gis_url(str(r['Адрес']), str(r['Район'])))}</td>" if show_gis else ""
         rows_html.append(
             f"<tr>"
             f'<td class="cell-num" style="color:#64748b; width:38px;">{idx}</td>'
@@ -629,10 +667,12 @@ def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int 
             f'<td><span class="badge badge-zone">{zone}</span></td>'
             f"<td>{rating_badge(rt)}</td>"
             f'<td class="cell-num"><div class="bar-track"><div class="bar-fill" style="width:{pct}%;"></div></div>{rev}</td>'
+            f"{gis_cell}"
             f"</tr>"
         )
+    gis_th = "<th>Карта</th>" if show_gis else ""
     render_html_table(
-        "<tr><th>#</th><th>Адрес филиала</th><th>Район / город</th><th>Рейтинг</th><th>Оценок</th></tr>",
+        f"<tr><th>#</th><th>Адрес филиала</th><th>Район / город</th><th>Рейтинг</th><th>Оценок</th>{gis_th}</tr>",
         rows_html,
         height=height,
     )
@@ -744,7 +784,7 @@ with st.sidebar:
     st.divider()
     page = st.radio(
         "Навигация",
-        ["Главная", "Филиалы", "Аналитика", "История", "Отзывы"],
+        ["Главная", "Филиалы", "2ГИС", "Аналитика", "История", "Отзывы"],
     )
     st.divider()
     st.link_button(
@@ -867,7 +907,7 @@ if page == "Главная":
     with bot_l:
         st.subheader("ТОП точек по рейтингу")
         top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
-        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=350)
+        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=350, show_gis=True)
 
     with bot_r:
         st.subheader("Последние изменения рейтинга")
@@ -880,7 +920,7 @@ if page == "Главная":
 
 elif page == "Филиалы":
     st.title("📍 Список филиалов")
-    st.caption("Караганда и Темиртау")
+    st.caption("Караганда и Темиртау • Быстрый переход в 2ГИС по каждому адресу")
 
     c1, c2 = st.columns([2, 1])
     with c1:
@@ -901,7 +941,7 @@ elif page == "Филиалы":
             | filtered["Филиал"].str.contains(search, case=False, na=False)
         ]
 
-    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=460)
+    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=460, show_gis=True)
 
     st.divider()
     st.subheader("Карточка точки")
@@ -925,12 +965,65 @@ elif page == "Филиалы":
     m3.metric("Район / город", row["Район"])
 
     st.write("")
-    gis_url = (
-        "https://2gis.kz/temirtau/search/Volna"
-        if row["Район"] == "Темиртау"
-        else "https://2gis.kz/karaganda/search/Volna"
+    gis_url = make_2gis_url(str(row["Адрес"]), str(row["Район"]))
+    st.link_button("🗺️ Открыть этот адрес в 2ГИС", gis_url)
+
+
+elif page == "2ГИС":
+    st.title("🗺️ Быстрый переход в 2ГИС по районам и городам")
+    st.caption("Выберите локацию — и переходите сразу в 2ГИС по нужному адресу")
+
+    all_zones = sorted(branches["Район"].unique().tolist())
+    g_col1, g_col2 = st.columns([1.4, 2.6])
+    with g_col1:
+        picked_zone = st.selectbox(
+            "Выберите район или город",
+            ["Все локации"] + all_zones,
+            key="gis_page_zone",
+        )
+    with g_col2:
+        gis_filter_txt = st.text_input(
+            "Фильтр по адресу внутри выбранной локации",
+            placeholder="Например: Гоголя, микрорайон, Республики...",
+            key="gis_page_search",
+        )
+
+    zone_df = (
+        branches.copy()
+        if picked_zone == "Все локации"
+        else branches[branches["Район"] == picked_zone].copy()
     )
-    st.link_button("🗺️ Открыть все филиалы Volna в 2ГИС", gis_url)
+    if gis_filter_txt.strip():
+        zone_df = zone_df[
+            zone_df["Адрес"].str.contains(gis_filter_txt, case=False, na=False)
+            | zone_df["Район"].str.contains(gis_filter_txt, case=False, na=False)
+        ]
+
+    st.subheader(f"Адреса: {picked_zone} ({len(zone_df)})")
+    if zone_df.empty:
+        st.info("По этому фильтру точек не найдено.")
+    else:
+        render_branches_table(
+            zone_df,
+            max_reviews=int(branches["Отзывы"].max()),
+            height=420,
+            show_gis=True,
+        )
+
+        st.write("")
+        st.subheader("Прямые кнопки перехода в 2ГИС")
+        for _, r in zone_df.iterrows():
+            c_addr, c_meta, c_btn = st.columns([3.2, 1.3, 1.3])
+            with c_addr:
+                st.markdown(f"**{html.escape(str(r['Адрес']))}**")
+            with c_meta:
+                st.caption(f"{html.escape(str(r['Район']))} • ★ {float(r['Рейтинг']):.1f}")
+            with c_btn:
+                st.link_button(
+                    "Открыть в 2ГИС",
+                    make_2gis_url(str(r["Адрес"]), str(r["Район"])),
+                    use_container_width=True,
+                )
 
 
 elif page == "Аналитика":
