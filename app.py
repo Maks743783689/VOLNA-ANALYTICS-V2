@@ -42,7 +42,7 @@ TABLE_CSS = f"""
         box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
     }}
     .volna-table-scroll {{
-        max-height: 430px;
+        max-height: 460px;
         overflow-y: auto;
     }}
     .volna-table {{
@@ -516,7 +516,7 @@ st.markdown(
         color: #ffffff !important;
     }}
 
-    /* Защита иконок Material от перезаписи шрифта (убирает keyboard_double_arrow_...) */
+    /* Защита иконок Material от перезаписи шрифта */
     [data-testid="stIconMaterial"],
     [data-testid="stSidebarCollapseButton"] span,
     [data-testid="collapsedControl"] span,
@@ -593,8 +593,8 @@ def init_db():
                 ("Улица Гоголя, 64", 4.1, 4.2, "01.12.2026"),
                 ("Проспект Нуркена Абдирова, 19", 4.9, 5.0, "02.12.2026"),
                 ("Улица Ерубаева, 27", 4.3, 4.2, "02.12.2026"),
-                ("9-й микрорайон, 1/5 (Темиртау)", 4.1, 4.2, "03.12.2026"),
-                ("Проспект Республики, 8 (Темиртау)", 3.3, 3.2, "04.12.2026"),
+                ("9-й микрорайон, 1/5", 4.1, 4.2, "03.12.2026"),
+                ("Проспект Республики, 8", 3.3, 3.2, "04.12.2026"),
             ]
             conn.executemany(
                 "INSERT INTO history (branch, old_rating, new_rating, date) VALUES (?, ?, ?, ?)",
@@ -672,29 +672,39 @@ init_db()
 if "daily_refresh_counter" not in st.session_state:
     st.session_state["daily_refresh_counter"] = 0
 
+# Все 31 точка сети Volna (23 в Караганде + 8 в Темиртау)
 BRANCHES_RAW = [
-    ["Volna 4.8 216 оценок Улица Муканова, 34", "Улица Муканова, 34", "Юго-Восток", 4.8, 216],
-    ["Volna 4.9 218 оценок Микрорайон Степной-3, ст2/5", "Микрорайон Степной-3, ст2/5", "Юго-Восток", 4.9, 218],
-    ["Volna 4.7 242 оценки БЦ Office 33, проспект Строителей, 33", "БЦ Office 33, пр. Строителей, 33", "Юго-Восток", 4.7, 242],
-    ["Volna 4.8 168 оценок Проспект Шахтёров, 52а", "Проспект Шахтёров, 52а", "Юго-Восток", 4.8, 168],
-    ["Volna 4 86 оценок Микрорайон Гульдер-1, ст3/1", "Микрорайон Гульдер-1, ст3/1", "Юго-Восток", 4.0, 86],
-    ["Volna 4.9 250 оценок Улица Ермекова, 50", "Улица Ермекова, 50", "Центр", 4.9, 250],
-    ["Volna 4.2 222 оценки Улица Гоголя, 64", "Улица Гоголя, 64", "Центр", 4.2, 222],
-    ["Volna 5 176 оценок Проспект Нуркена Абдирова, 19", "Проспект Нуркена Абдирова, 19", "Центр", 5.0, 176],
-    ["Volna 4.9 150 оценок Улица Ермекова, 37", "Улица Ермекова, 37", "Центр", 4.9, 150],
+    ["Volna 4.9 273 оценки Улица Аманжолова, 45", "Улица Аманжолова, 45", "Центр", 4.9, 273],
     ["Volna 4.8 133 оценки Улица Ержанова, 41", "Улица Ержанова, 41", "Центр", 4.8, 133],
+    ["Volna 4.9 251 оценка Улица Ермекова, 50", "Улица Ермекова, 50", "Центр", 4.9, 251],
+    ["Volna 4.2 123 оценки 9-й микрорайон, 1/5", "9-й микрорайон, 1/5", "Темиртау", 4.2, 123],
     ["Volna 4.2 206 оценок Улица Ерубаева, 27", "Улица Ерубаева, 27", "Центр", 4.2, 206],
-    ["Volna 4.9 272 оценки Улица Аманжолова, 45", "Улица Аманжолова, 45", "Центр", 4.9, 272],
-    ["Volna 4.3 137 оценок Микрорайон Голубые пруды, 7/5", "Микрорайон Голубые пруды, 7/5", "Майкудук", 4.3, 137],
-    ["Volna 4.2 82 оценки Улица Новогородская, 1", "Улица Новогородская, 1", "Майкудук", 4.2, 82],
-    ["Volna 4.8 161 оценка 19-й микрорайон, 48/4", "19-й микрорайон, 48/4", "Майкудук", 4.8, 161],
-    ["Volna 4.9 219 оценок 17-й микрорайон, 43", "17-й микрорайон, 43", "Майкудук", 4.9, 219],
-    ["Volna 4.2 120 оценок 14-й микрорайон, 3/3", "14-й микрорайон, 3/3", "Майкудук", 4.2, 120],
+    ["Volna 5.0 177 оценок Проспект Нуркена Абдирова, 19", "Проспект Нуркена Абдирова, 19", "Центр", 5.0, 177],
     ["Volna 4.2 142 оценки 2+1, улица Металлистов, 36а", "2+1, улица Металлистов, 36а", "Пришахтинск", 4.2, 142],
-    ["Volna 4.4 118 оценок 23-й микрорайон, 13", "23-й микрорайон, 13", "Пришахтинск", 4.4, 118],
-    ["Volna 4.2 98 оценок Улица Жекибаева, 144Б", "Улица Жекибаева, 144Б", "Сортировка", 4.2, 98],
-    ["Volna 4.2 122 оценки 9-й микрорайон, 1/5", "9-й микрорайон, 1/5", "Темиртау", 4.2, 122],
+    ["Volna 4.4 56 оценок Улица Букетова, 60/2", "Улица Букетова, 60/2", "Юго-Восток", 4.4, 56],
+    ["Volna 4.4 117 оценок 23-й микрорайон, 13", "23-й микрорайон, 13", "Пришахтинск", 4.4, 117],
+    ["Volna 4.5 197 оценок Проспект Шахтёров, 74", "Проспект Шахтёров, 74", "Юго-Восток", 4.5, 197],
+    ["Volna 4.2 222 оценки Улица Гоголя, 64", "Улица Гоголя, 64", "Центр", 4.2, 222],
+    ["Volna 4.2 84 оценки Улица Новогородская, 1", "Улица Новогородская, 1", "Майкудук", 4.2, 84],
+    ["Volna 4.9 151 оценка Улица Ермекова, 37", "Улица Ермекова, 37", "Центр", 4.9, 151],
+    ["Volna 3.8 61 оценка 8-й микрорайон, ст126/8", "8-й микрорайон, ст126/8", "Темиртау", 3.8, 61],
+    ["Volna 5.0 7 оценок Улица Абая, 153", "Улица Абая, 153", "Темиртау", 5.0, 7],
+    ["Volna 4.8 216 оценок Улица Муканова, 34", "Улица Муканова, 34", "Юго-Восток", 4.8, 216],
+    ["Volna 3.3 73 оценки Проспект Металлургов, 25", "Проспект Металлургов, 25", "Темиртау", 3.3, 73],
+    ["Volna 4.7 243 оценки БЦ Office 33, проспект Строителей, 33", "БЦ Office 33, пр. Строителей, 33", "Юго-Восток", 4.7, 243],
+    ["Volna 4.9 219 оценок Микрорайон Степной-3, ст2/5", "Микрорайон Степной-3, ст2/5", "Юго-Восток", 4.9, 219],
+    ["Volna 4.0 53 оценки Бауыржана Момышулы проспект, 29а", "Бауыржана Момышулы проспект, 29а", "Темиртау", 4.0, 53],
+    ["Volna 4.6 99 оценок Микрорайон 3а, 4а", "Микрорайон 3а, 4а", "Темиртау", 4.6, 99],
+    ["Volna 4.8 171 оценка Проспект Шахтёров, 52а", "Проспект Шахтёров, 52а", "Юго-Восток", 4.8, 171],
     ["Volna 3.2 59 оценок Проспект Республики, 8", "Проспект Республики, 8", "Темиртау", 3.2, 59],
+    ["Volna 4.0 43 оценки 4а квартал, 6", "4а квартал, 6", "Темиртау", 4.0, 43],
+    ["Volna 4.8 162 оценки 19-й микрорайон, 48/4", "19-й микрорайон, 48/4", "Майкудук", 4.8, 162],
+    ["Volna 4.3 137 оценок Микрорайон Голубые пруды, 7/5", "Микрорайон Голубые пруды, 7/5", "Майкудук", 4.3, 137],
+    ["Volna 4.9 221 оценка 17-й микрорайон, 43", "17-й микрорайон, 43", "Майкудук", 4.9, 221],
+    ["Volna 4.0 86 оценок Микрорайон Гульдер-1, ст3/1", "Микрорайон Гульдер-1, ст3/1", "Юго-Восток", 4.0, 86],
+    ["Volna 4.2 120 оценок 14-й микрорайон, 3/3", "14-й микрорайон, 3/3", "Майкудук", 4.2, 120],
+    ["Volna 4.2 98 оценок Улица Жекибаева, 144Б", "Улица Жекибаева, 144Б", "Сортировка", 4.2, 98],
+    ["Volna 5.0 3 оценки Улица Молокова, 104/2 (Офис)", "Улица Молокова, 104/2 (Офис)", "Юго-Восток", 5.0, 3],
 ]
 
 branches = pd.DataFrame(
@@ -705,7 +715,8 @@ branches = pd.DataFrame(
 
 def make_2gis_url(address: str, zone: str) -> str:
     city = "temirtau" if zone == "Темиртау" else "karaganda"
-    query = quote(f"Volna {address}")
+    clean_addr = address.replace(" (Офис)", "")
+    query = quote(f"Volna {clean_addr}")
     return f"https://2gis.kz/{city}/search/{query}"
 
 
@@ -735,7 +746,7 @@ def gis_link_html(url: str) -> str:
     return f'<a class="gis-link" href="{safe_url}" target="_blank" rel="noopener noreferrer">🗺️ В 2ГИС</a>'
 
 
-def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
+def render_html_table(thead_html: str, rows_html: list[str], height: int = 380):
     full_html = (
         f"<!DOCTYPE html><html><head>{TABLE_CSS}</head><body>"
         f'<div class="volna-table-wrap"><div class="volna-table-scroll" style="max-height:{height - 16}px;">'
@@ -745,7 +756,7 @@ def render_html_table(thead_html: str, rows_html: list[str], height: int = 365):
     components.html(full_html, height=height, scrolling=False)
 
 
-def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 380, show_gis: bool = True):
+def render_branches_table(df: pd.DataFrame, max_reviews: int = 280, height: int = 440, show_gis: bool = True):
     rows_html = []
     for idx, (_, r) in enumerate(df.iterrows(), start=1):
         addr = html.escape(str(r["Адрес"]))
@@ -849,7 +860,7 @@ def apply_dark_chart(fig, height=340, x_range=None, y_font_size=12):
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family=FONT_STACK, color="#e2e8f0"),
-        margin=dict(l=12, r=38, t=16, b=24),
+        margin=dict(l=12, r=42, t=16, b=24),
         coloraxis_showscale=False,
         xaxis=dict(
             range=x_range,
@@ -871,7 +882,7 @@ with st.sidebar:
     st.markdown(
         '<div class="brand-card">'
         '<div class="brand-title"><span class="brand-pulse"></span>VOLNA</div>'
-        '<div style="font-size:12px; color:#94a3b8; margin-top:4px;">Мониторинг филиалов и рейтингов</div>'
+        '<div style="font-size:12px; color:#94a3b8; margin-top:4px;">Мониторинг 31 филиала и рейтингов</div>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -882,33 +893,33 @@ with st.sidebar:
     )
     st.divider()
     st.link_button(
-        "🗺️ 2ГИС • Караганда",
+        "🗺️ 2ГИС • Караганда (23)",
         "https://2gis.kz/karaganda/search/Volna",
         use_container_width=True,
     )
     st.link_button(
-        "🗺️ 2ГИС • Темиртау",
+        "🗺️ 2ГИС • Темиртау (8)",
         "https://2gis.kz/temirtau/search/Volna",
         use_container_width=True,
     )
     st.divider()
-    st.caption("Караганда • Темиртау")
+    st.caption("Караганда (23) • Темиртау (8)")
 
 
 if page == "Главная":
     left_h, right_f = st.columns([3.2, 1])
     with left_h:
         st.title("VOLNA ANALYTICS")
-        st.caption("Мониторинг точек, рейтингов и свежих отзывов • Караганда и Темиртау")
+        st.caption("Мониторинг всех 31 точки, рейтингов и отзывов • Караганда и Темиртау")
     with right_f:
         selected_zone = st.selectbox(
             "Район / город",
-            ["Все локации"] + sorted(branches["Район"].unique().tolist()),
+            ["Все локации (31)"] + sorted(branches["Район"].unique().tolist()),
         )
 
     df_view = (
         branches
-        if selected_zone == "Все локации"
+        if selected_zone == "Все локации (31)"
         else branches[branches["Район"] == selected_zone]
     )
 
@@ -1000,8 +1011,8 @@ if page == "Главная":
     bot_l, bot_r = st.columns([1.2, 1])
     with bot_l:
         st.subheader("ТОП точек по рейтингу")
-        top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(6)
-        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=350, show_gis=True)
+        top_df = df_view.sort_values(["Рейтинг", "Отзывы"], ascending=[False, False]).head(7)
+        render_branches_table(top_df, max_reviews=int(branches["Отзывы"].max()), height=365, show_gis=True)
 
     with bot_r:
         st.subheader("Последние изменения рейтинга")
@@ -1009,12 +1020,12 @@ if page == "Главная":
         if hist.empty:
             st.info("Изменений пока нет.")
         else:
-            render_history_table(hist.head(6), height=350)
+            render_history_table(hist.head(7), height=365)
 
 
 elif page == "Филиалы":
-    st.title("📍 Список филиалов")
-    st.caption("Караганда и Темиртау • Быстрый переход в 2ГИС по каждому адресу")
+    st.title("📍 Список филиалов (31 точка)")
+    st.caption("Караганда (23) и Темиртау (8) • Быстрый переход в 2ГИС по каждому адресу")
 
     c1, c2 = st.columns([2, 1])
     with c1:
@@ -1022,11 +1033,11 @@ elif page == "Филиалы":
     with c2:
         zone_filter = st.selectbox(
             "Район / город",
-            ["Все"] + sorted(branches["Район"].unique().tolist()),
+            ["Все (31)"] + sorted(branches["Район"].unique().tolist()),
         )
 
     filtered = branches.copy()
-    if zone_filter != "Все":
+    if zone_filter != "Все (31)":
         filtered = filtered[filtered["Район"] == zone_filter]
     if search.strip():
         filtered = filtered[
@@ -1035,7 +1046,7 @@ elif page == "Филиалы":
             | filtered["Филиал"].str.contains(search, case=False, na=False)
         ]
 
-    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=460, show_gis=True)
+    render_branches_table(filtered, max_reviews=int(branches["Отзывы"].max()), height=480, show_gis=True)
 
     st.divider()
     st.subheader("Карточка точки")
@@ -1065,26 +1076,26 @@ elif page == "Филиалы":
 
 elif page == "2ГИС":
     st.title("🗺️ Быстрый переход в 2ГИС по районам и городам")
-    st.caption("Выберите район или город (Майкудук, Сортировка, Темиртау, Юго-Восток, Центр и др.) и перейдите по нужному адресу")
+    st.caption("Все 31 точка сети Volna • Выберите район или город (Майкудук, Сортировка, Темиртау, Юго-Восток, Центр, Пришахтинск) и откройте нужный адрес")
 
     all_zones = sorted(branches["Район"].unique().tolist())
     g_col1, g_col2 = st.columns([1.4, 2.6])
     with g_col1:
         picked_zone = st.selectbox(
             "Выберите район или город",
-            ["Все локации"] + all_zones,
+            ["Все локации (31)"] + all_zones,
             key="gis_page_zone",
         )
     with g_col2:
         gis_filter_txt = st.text_input(
             "Фильтр по адресу внутри выбранной локации",
-            placeholder="Например: Гоголя, микрорайон, Республики...",
+            placeholder="Например: Гоголя, микрорайон, Республики, Абая...",
             key="gis_page_search",
         )
 
     zone_df = (
         branches.copy()
-        if picked_zone == "Все локации"
+        if picked_zone == "Все локации (31)"
         else branches[branches["Район"] == picked_zone].copy()
     )
     if gis_filter_txt.strip():
@@ -1121,10 +1132,10 @@ elif page == "2ГИС":
 
 
 elif page == "Аналитика":
-    st.title("📈 Аналитика")
-    st.caption("Детальное сравнение всех точек сети")
+    st.title("📈 Аналитика по всем 31 точкам")
+    st.caption("Детальное сравнение рейтингов и количества оценок по всей сети")
 
-    st.subheader("Рейтинги по точкам")
+    st.subheader("Рейтинги по точкам (31)")
     fig = px.bar(
         branches.sort_values("Рейтинг", ascending=True),
         x="Рейтинг",
@@ -1137,14 +1148,14 @@ elif page == "Аналитика":
     fig.update_traces(
         textposition="outside",
         cliponaxis=False,
-        textfont=dict(color="#f8fafc", size=11.5),
+        textfont=dict(color="#f8fafc", size=11),
         marker_line_width=0,
         marker_cornerradius=5,
     )
-    st.plotly_chart(apply_dark_chart(fig, height=680, x_range=[0, 5.5], y_font_size=11.5), use_container_width=True)
+    st.plotly_chart(apply_dark_chart(fig, height=920, x_range=[0, 5.5], y_font_size=11), use_container_width=True)
 
     st.write("")
-    st.subheader("Количество оценок по точкам")
+    st.subheader("Количество оценок по точкам (31)")
     max_rev_val = int(branches["Отзывы"].max())
     fig2 = px.bar(
         branches.sort_values("Отзывы", ascending=True),
@@ -1158,12 +1169,12 @@ elif page == "Аналитика":
     fig2.update_traces(
         textposition="outside",
         cliponaxis=False,
-        textfont=dict(color="#f8fafc", size=11.5),
+        textfont=dict(color="#f8fafc", size=11),
         marker_line_width=0,
         marker_cornerradius=5,
     )
     st.plotly_chart(
-        apply_dark_chart(fig2, height=680, x_range=[0, int(max_rev_val * 1.15)], y_font_size=11.5),
+        apply_dark_chart(fig2, height=920, x_range=[0, int(max_rev_val * 1.15)], y_font_size=11),
         use_container_width=True,
     )
 
@@ -1188,7 +1199,7 @@ elif page == "История":
     with f_col1:
         gis_branch_filter = st.selectbox(
             "Фильтр по филиалу",
-            ["Все филиалы"] + branches["Адрес"].tolist(),
+            ["Все филиалы (31)"] + branches["Адрес"].tolist(),
             key="hist_gis_branch",
         )
     with f_col2:
@@ -1202,7 +1213,7 @@ elif page == "История":
         st.info("Новых отзывов из 2ГИС пока нет. Когда обновится daily_reviews.json или появятся записи с источником 2ГИС — они автоматически отобразятся здесь.")
     else:
         view_gis = gis_history_df.copy()
-        if gis_branch_filter != "Все филиалы":
+        if gis_branch_filter != "Все филиалы (31)":
             view_gis = view_gis[view_gis["branch"].astype(str) == gis_branch_filter]
         if gis_date_search.strip():
             mask = (
