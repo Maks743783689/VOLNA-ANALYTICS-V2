@@ -487,7 +487,7 @@ def init_db():
             )
 
 
-@st.cache_data(ttl=86400)
+@st.cache_data(ttl=300)
 def load_db_reviews(refresh_token: int = 0) -> pd.DataFrame:
     try:
         with connect_db() as conn:
@@ -496,7 +496,7 @@ def load_db_reviews(refresh_token: int = 0) -> pd.DataFrame:
         return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
 
 
-@st.cache_data(ttl=86400)
+@st.cache_data(ttl=300)
 def load_daily_json_reviews(refresh_token: int = 0) -> pd.DataFrame:
     if not DAILY_REVIEWS_PATH.exists():
         return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
@@ -508,9 +508,25 @@ def load_daily_json_reviews(refresh_token: int = 0) -> pd.DataFrame:
         for col in ["id", "branch", "rating", "comment", "source", "created_at"]:
             if col not in df.columns:
                 df[col] = "2ГИС" if col == "source" else ""
+        df["source"] = df["source"].replace("", "2ГИС")
         return df
     except Exception:
         return pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+
+def get_2gis_daily_history(refresh_token: int = 0) -> pd.DataFrame:
+    """Собирает ежедневные отзывы из 2ГИС (из daily_reviews.json и из таблицы reviews)."""
+    json_df = load_daily_json_reviews(refresh_token)
+    db_df = load_db_reviews(refresh_token)
+    if not db_df.empty and "source" in db_df.columns:
+        db_2gis = db_df[db_df["source"].astype(str).str.contains("2гис|2gis", case=False, na=False)]
+    else:
+        db_2gis = pd.DataFrame(columns=["id", "branch", "rating", "comment", "source", "created_at"])
+
+    merged = pd.concat([json_df, db_2gis], ignore_index=True)
+    if merged.empty:
+        return merged
+    return merged.drop_duplicates(subset=["branch", "rating", "comment", "created_at"], keep="first")
 
 
 def get_history():
@@ -664,6 +680,31 @@ def render_history_table(df: pd.DataFrame, height: int = 365):
         )
     render_html_table(
         "<tr><th>Филиал</th><th>Было</th><th>Стало</th><th>Сдвиг</th><th>Дата</th></tr>",
+        rows_html,
+        height=height,
+    )
+
+
+def render_2gis_history_table(df: pd.DataFrame, height: int = 440):
+    rows_html = []
+    for _, r in df.iterrows():
+        br = html.escape(str(r.get("branch", "Без филиала")))
+        cmt = html.escape(str(r.get("comment", "")))
+        dt = html.escape(str(r.get("created_at", "")))
+        try:
+            rt_val = float(r.get("rating", 5))
+        except Exception:
+            rt_val = 5.0
+        rows_html.append(
+            f"<tr>"
+            f'<td class="cell-main">{br}</td>'
+            f"<td>{rating_badge(rt_val)}</td>"
+            f"<td>{cmt}</td>"
+            f'<td style="color:#94a3b8; font-size:12.5px; white-space:nowrap;">{dt}</td>'
+            f"</tr>"
+        )
+    render_html_table(
+        "<tr><th>Филиал</th><th>Оценка</th><th>Отзыв из 2ГИС</th><th>Дата</th></tr>",
         rows_html,
         height=height,
     )
@@ -942,8 +983,56 @@ elif page == "Аналитика":
 
 
 elif page == "История":
-    st.title("🕒 История изменений рейтинга")
-    st.caption("Фиксация изменений оценок филиалов")
+    h_top_l, h_top_r = st.columns([3, 1])
+    with h_top_l:
+        st.title("🕒 История")
+        st.caption("Ежедневные отзывы из 2ГИС и история изменений рейтинга филиалов")
+    with h_top_r:
+        st.write("")
+        if st.button("🔄 Обновить 2ГИС", use_container_width=True):
+            st.session_state["daily_refresh_counter"] += 1
+            load_db_reviews.clear()
+            load_daily_json_reviews.clear()
+            st.rerun()
+
+    st.subheader("Ежедневные отзывы из 2ГИС")
+    gis_history_df = get_2gis_daily_history(st.session_state["daily_refresh_counter"])
+
+    f_col1, f_col2 = st.columns([2, 1])
+    with f_col1:
+        gis_branch_filter = st.selectbox(
+            "Фильтр по филиалу",
+            ["Все филиалы"] + branches["Адрес"].tolist(),
+            key="hist_gis_branch",
+        )
+    with f_col2:
+        gis_date_search = st.text_input(
+            "Поиск по дате или тексту",
+            placeholder="Например: 07.12.2026...",
+            key="hist_gis_search",
+        )
+
+    if gis_history_df.empty:
+        st.info("Новых отзывов из 2ГИС пока нет. Когда обновится daily_reviews.json или появятся записи с источником 2ГИС — они автоматически отобразятся здесь.")
+    else:
+        view_gis = gis_history_df.copy()
+        if gis_branch_filter != "Все филиалы":
+            view_gis = view_gis[view_gis["branch"].astype(str) == gis_branch_filter]
+        if gis_date_search.strip():
+            mask = (
+                view_gis["created_at"].astype(str).str.contains(gis_date_search, case=False, na=False)
+                | view_gis["comment"].astype(str).str.contains(gis_date_search, case=False, na=False)
+                | view_gis["branch"].astype(str).str.contains(gis_date_search, case=False, na=False)
+            )
+            view_gis = view_gis[mask]
+
+        if view_gis.empty:
+            st.info("По выбранному фильтру отзывов из 2ГИС не найдено.")
+        else:
+            render_2gis_history_table(view_gis, height=400)
+
+    st.divider()
+    st.subheader("Изменения рейтинга точек")
 
     with st.expander("➕ Записать изменение рейтинга"):
         with st.form("history_form", clear_on_submit=True):
@@ -964,9 +1053,9 @@ elif page == "История":
 
     hist_df = get_history()
     if hist_df.empty:
-        st.info("Записей в истории пока нет.")
+        st.info("Записей об изменении рейтинга пока нет.")
     else:
-        render_history_table(hist_df, height=440)
+        render_history_table(hist_df, height=360)
 
 
 elif page == "Отзывы":
