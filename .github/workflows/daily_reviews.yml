@@ -24,7 +24,7 @@ jobs:
         run: pip install requests beautifulsoup4
 
       - name: Fetch 2GIS reviews
-        run: python fetch_2gis_reviews.py
+        run: python scripts/fetch_2gis_reviews.py
 
       - name: Commit updated daily_reviews.json
         run: |
