@@ -57,6 +57,8 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"]>
 .lnk{color:#fff!important;background:linear-gradient(90deg,#0284c7,#2563eb);padding:6px 12px;border-radius:9px;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap}
 [data-testid="stAlert"] p{color:#0b1b30!important}
 [data-testid="stIconMaterial"]{font-family:"Material Symbols Rounded"!important}
+div[data-baseweb="select"] *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+svg[data-baseweb="icon"]{fill:#9db4d0!important}
 footer,#MainMenu{visibility:hidden}
 </style>
 """, unsafe_allow_html=True)
@@ -120,9 +122,9 @@ def dark(fig, h=360, xr=None):
     fig.update_layout(height=h, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       font=dict(color="#e2e8f0"), margin=dict(l=10, r=40, t=10, b=10),
                       coloraxis_showscale=False)
-    fig.update_xaxes(range=xr, gridcolor="rgba(148,163,184,.14)", title=None)
-    fig.update_yaxes(gridcolor="rgba(148,163,184,.08)", title=None)
-    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_xaxes(range=xr, gridcolor="rgba(148,163,184,.14)", title=None, tickfont=dict(color="#e8f1fb", size=12))
+    fig.update_yaxes(gridcolor="rgba(148,163,184,.08)", title=None, tickfont=dict(color="#ffffff", size=12), automargin=True)
+    fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
     return fig
 
 
@@ -356,4 +358,3 @@ elif page == "Отзывы":
     if len(v) > lim and st.button("Показать ещё"):
         st.session_state["lim"] = lim + 30
         st.rerun()
-        
