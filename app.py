@@ -1,11 +1,10 @@
 import html
-import uuid
-from datetime import datetime, timezone
+import os
+import re
 from urllib.parse import quote
 
 import pandas as pd
 import plotly.express as px
-import requests
 import streamlit as st
 
 st.set_page_config(page_title="Volna Monitor", page_icon="🌊", layout="wide")
@@ -63,7 +62,7 @@ footer,#MainMenu{visibility:hidden}
 </style>
 """, unsafe_allow_html=True)
 
-# ------------------------------------------------------------------ данные
+# ------------------------------------------------------------------ список точек (запасной, если нет данных сбора)
 B = [
     ("Улица Аманжолова, 45", "Центр", 4.9, 273), ("Улица Ержанова, 41", "Центр", 4.8, 133),
     ("Улица Ермекова, 50", "Центр", 4.9, 251), ("9-й микрорайон, 1/5", "Темиртау", 4.2, 123),
@@ -93,6 +92,84 @@ def gis_url(addr, zone):
 df["url"] = [gis_url(a, z) for a, z in zip(df["Адрес"], df["Район"])]
 
 
+# ------------------------------------------------------------------ данные из файлов репозитория (data/history.csv, data/reviews.csv)
+def norm(a):
+    a = str(a).lower().replace("ё", "е")
+    a = re.sub(r"\(офис\)|2\+1,|бц\s*office\s*\d+,?", " ", a)
+    a = re.sub(r"(караганда|темиртау),", " ", a)
+    a = re.sub(r"\b(улица|ул|проспект|пр|микрорайон|мкр|квартал|кв-л|район)\b\.?", " ", a)
+    return re.sub(r"[^0-9a-zа-я]+", "", a)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def load_hist():
+    if not os.path.exists("data/history.csv"):
+        return pd.DataFrame()
+    d = pd.read_csv("data/history.csv")
+    low = {c.lower(): c for c in d.columns}
+
+    def pick(*names):
+        return next((low[n] for n in names if n in low), None)
+
+    a, r, t = pick("address", "адрес"), pick("rating", "рейтинг"), pick("date", "captured_at", "checked_at", "detected_at", "at")
+    n, u = pick("review_count", "reviews_count", "reviews"), pick("url")
+    if not (a and r and t):
+        return pd.DataFrame()
+    out = pd.DataFrame({"addr": d[a].astype(str), "rating": pd.to_numeric(d[r], errors="coerce"),
+                        "count": pd.to_numeric(d[n], errors="coerce") if n else None,
+                        "at": d[t].astype(str), "url": d[u] if u else None})
+    out["stars"] = "text_reviews" in low  # в нашем сборщике review_count = оценки со звёздами (как на карточке 2ГИС)
+    return out
+
+
+def overlay(base):
+    h = load_hist()
+    if h.empty:
+        return base, "Рейтинги взяты из списка в коде: данных сбора (data/history.csv) пока нет."
+    h = h.assign(key=h["addr"].map(norm)).sort_values("at")
+    last = h.groupby("key").last()
+    base = base.copy()
+    base["key"] = base["Адрес"].map(norm)
+    m = base.join(last[["rating", "count", "url", "stars", "at"]].add_prefix("h_"), on="key")
+    ok = m["h_rating"].notna()
+    base.loc[ok, "Рейтинг"] = m.loc[ok, "h_rating"]
+    cnt = ok & (m["h_stars"] == True) & m["h_count"].notna()  # noqa: E712
+    base.loc[cnt, "Отзывы"] = m.loc[cnt, "h_count"].astype(int)
+    lk = ok & m["h_url"].notna()
+    base.loc[lk, "url"] = m.loc[lk, "h_url"]
+    note = (f"Данные сбора на {h['at'].max()[:10]}: обновлено {int(ok.sum())} из {len(base)} адресов. "
+            "Остальные точки показаны по списку в коде (без ежедневного обновления).")
+    return base.drop(columns=["key"]), note
+
+
+df, SRC_NOTE = overlay(df)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def load_snapshots(token=0):
+    h = load_hist()
+    if h.empty:
+        return pd.DataFrame(columns=["Филиал", "rating", "count", "at"])
+    out = h.rename(columns={"addr": "Филиал"})[["Филиал", "rating", "count", "at"]]
+    return out.sort_values("at", ascending=False).head(300).reset_index(drop=True)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def load_reviews(token=0):
+    cols = ["branch", "author", "rating", "comment", "source", "created_at"]
+    if not os.path.exists("data/reviews.csv"):
+        return pd.DataFrame(columns=cols)
+    d = pd.read_csv("data/reviews.csv").rename(columns={"text": "comment", "date": "created_at"})
+    for c in cols:
+        if c not in d:
+            d[c] = 0 if c == "rating" else ""
+    d["rating"] = pd.to_numeric(d["rating"], errors="coerce").fillna(0)
+    d["source"] = d["source"].fillna("2ГИС").replace("", "2ГИС")
+    d["created_at"] = d["created_at"].astype(str).replace("nan", "")
+    return d[cols].fillna("").sort_values("created_at", ascending=False).reset_index(drop=True)
+
+
+# ------------------------------------------------------------------ оформление
 def badge(v):
     v = float(v)
     return f'<span class="badge {"g" if v >= 4.7 else "w" if v >= 4.2 else "b"}">★ {v:.1f}</span>'
@@ -128,78 +205,6 @@ def dark(fig, h=360, xr=None):
     return fig
 
 
-# ------------------------------------------------------------------ Supabase
-def cfg():
-    try:
-        return str(st.secrets["SUPABASE_URL"]).rstrip("/"), str(st.secrets["SUPABASE_ANON_KEY"])
-    except Exception:
-        return "", ""
-
-
-def hdr(key, extra=None):
-    h = {"apikey": key}
-    if key.startswith("eyJ"):
-        h["Authorization"] = f"Bearer {key}"
-    if extra:
-        h.update(extra)
-    return h
-
-
-def sb_get(table_name, params):
-    url, key = cfg()
-    if not url or not key:
-        raise RuntimeError("В Secrets приложения нет SUPABASE_URL / SUPABASE_ANON_KEY")
-    r = requests.get(f"{url}/rest/v1/{table_name}", headers=hdr(key), params=params, timeout=20)
-    r.raise_for_status()
-    return r.json()
-
-
-def local_time(series):
-    ts = pd.to_datetime(series, utc=True, errors="coerce").dt.tz_convert("Asia/Almaty")
-    return ts.dt.strftime("%d.%m.%Y %H:%M").fillna("")
-
-
-@st.cache_data(ttl=60, show_spinner=False)
-def load_reviews(token=0):
-    rows = sb_get("reviews", {
-        "select": "id,branch_label,author,rating,text,source,created_at,first_seen_at,branches(address,name)",
-        "order": "created_at.desc.nullslast", "limit": "500"})
-    out = []
-    for x in rows:
-        b = x.get("branches") or {}
-        out.append({"branch": x.get("branch_label") or b.get("address") or b.get("name") or "Без филиала",
-                    "author": x.get("author") or "", "rating": x.get("rating") or 0,
-                    "comment": x.get("text") or "", "source": x.get("source") or "2ГИС",
-                    "created_at": x.get("created_at") or x.get("first_seen_at")})
-    d = pd.DataFrame(out, columns=["branch", "author", "rating", "comment", "source", "created_at"])
-    if not d.empty:
-        d["created_at"] = local_time(d["created_at"])
-    return d
-
-
-@st.cache_data(ttl=60, show_spinner=False)
-def load_snapshots(token=0):
-    rows = sb_get("rating_snapshots", {
-        "select": "rating,reviews_count,captured_at,branches(address,name)",
-        "order": "captured_at.desc", "limit": "300"})
-    out = [{"Филиал": (x.get("branches") or {}).get("address") or (x.get("branches") or {}).get("name") or "—",
-            "rating": x.get("rating"), "count": x.get("reviews_count"), "at": x.get("captured_at")} for x in rows]
-    d = pd.DataFrame(out, columns=["Филиал", "rating", "count", "at"])
-    if not d.empty:
-        d["at"] = local_time(d["at"])
-    return d
-
-
-def add_note(branch, rating, text):
-    url, key = cfg()
-    row = {"id": "manual-" + uuid.uuid4().hex, "branch_label": branch, "rating": int(rating),
-           "text": text.strip(), "author": "Заметка", "source": "Вручную",
-           "created_at": datetime.now(timezone.utc).isoformat()}
-    r = requests.post(f"{url}/rest/v1/reviews", json=row, timeout=20,
-                      headers=hdr(key, {"Content-Type": "application/json", "Prefer": "return=minimal"}))
-    r.raise_for_status()
-
-
 def review_cards(d, limit):
     for _, x in d.head(limit).iterrows():
         n = max(0, min(5, int(x["rating"])))
@@ -208,7 +213,7 @@ def review_cards(d, limit):
         st.markdown(
             f'<div class="card rv{" man" if man else ""}"><div class="hd"><div><span class="tt">{esc(x["branch"])}</span> '
             f'<span class="badge z" style="margin-left:8px">{esc(x["source"])}</span></div>'
-            f'<span class="mt">{x["created_at"]}</span></div>'
+            f'<span class="mt">{esc(x["created_at"])}</span></div>'
             f'<div class="stars">{"★" * n}{"☆" * (5 - n)} <span class="mt" style="letter-spacing:0">{esc(x["author"])}</span></div>'
             f'<p class="bd">{body}</p></div>', unsafe_allow_html=True)
 
@@ -235,6 +240,7 @@ if page == "Главная":
     kpi(c[1], "Средний рейтинг", f"{v['Рейтинг'].mean():.2f}", "по выбранным точкам")
     kpi(c[2], "Всего оценок", f"{int(v['Отзывы'].sum()):,}", "в 2ГИС")
     kpi(c[3], "Рейтинг ≥ 4.7", f"{(v['Рейтинг'] >= 4.7).mean() * 100:.0f}%", f"{int((v['Рейтинг'] >= 4.7).sum())} из {len(v)}")
+    st.caption(SRC_NOTE)
     a, b = st.columns([1.2, 1])
     with a:
         st.subheader("Средний рейтинг по районам")
@@ -244,14 +250,11 @@ if page == "Главная":
         st.plotly_chart(dark(fig, 360, [0, 5.6]), use_container_width=True)
     with b:
         st.subheader("Последние отзывы")
-        try:
-            rv = load_reviews()
-            if rv.empty:
-                st.info("Отзывов пока нет.")
-            else:
-                review_cards(rv, 3)
-        except Exception as e:
-            st.error(f"База недоступна: {e}")
+        rv = load_reviews()
+        if rv.empty:
+            st.info("Текстов отзывов пока нет: официальный API 2ГИС их не отдаёт. Их можно добавить файлом data/reviews.csv.")
+        else:
+            review_cards(rv, 3)
     st.subheader("ТОП точек")
     t = v.sort_values(["Рейтинг", "Отзывы"], ascending=False).head(8)
     table(["Адрес", "Район", "Рейтинг", "Оценок", ""],
@@ -298,61 +301,40 @@ elif page == "Аналитика":
 
 elif page == "История":
     st.title("🕒 История рейтингов")
-    st.caption("Снимки рейтингов, которые автоматически сохраняет сбор данных из 2ГИС")
+    st.caption("Снимки рейтингов, которые автоматически сохраняет ежедневный сбор данных из 2ГИС")
     if st.button("🔄 Обновить"):
+        load_hist.clear()
         load_snapshots.clear()
         st.rerun()
-    try:
-        s = load_snapshots()
-        if s.empty:
-            st.info("Снимков пока нет. Запустите сбор: GitHub → Actions → Collect 2GIS → Run workflow.")
-        else:
-            table(["Филиал", "Рейтинг", "Оценок", "Дата"],
-                  [[f"<b>{esc(x['Филиал'])}</b>", badge(x["rating"]) if pd.notna(x["rating"]) else "—",
-                    "" if pd.isna(x["count"]) else int(x["count"]), x["at"]] for _, x in s.iterrows()])
-    except Exception as e:
-        st.error(f"База недоступна: {e}")
+    s = load_snapshots()
+    if s.empty:
+        st.info("Снимков пока нет. Запустите сбор: GitHub → Actions → Run workflow.")
+    else:
+        table(["Филиал", "Рейтинг", "Оценок", "Дата"],
+              [[f"<b>{esc(x['Филиал'])}</b>", badge(x["rating"]) if pd.notna(x["rating"]) else "—",
+                "" if pd.isna(x["count"]) else int(x["count"]), esc(x["at"])] for _, x in s.iterrows()])
 
 elif page == "Отзывы":
     st.title("💬 Отзывы")
-    st.caption("Отзывы из 2ГИС подгружаются автоматически, плюс ваши заметки по точкам")
+    st.caption("Тексты отзывов официальный API 2ГИС не отдаёт: они читаются из файла data/reviews.csv "
+               "(колонки: branch, rating, text, date, author)")
     if st.button("🔄 Обновить"):
         load_reviews.clear()
         st.session_state["lim"] = 30
         st.rerun()
-    with st.form("note", clear_on_submit=True):
-        c1, c2 = st.columns([2.5, 1])
-        br = c1.selectbox("Филиал", df["Адрес"].tolist())
-        rt = c2.slider("Оценка", 1, 5, 5)
-        tx = st.text_area("Заметка", placeholder="Напишите наблюдение по точке...")
-        if st.form_submit_button("Добавить заметку"):
-            if not tx.strip():
-                st.warning("Введите текст заметки.")
-            else:
-                try:
-                    add_note(br, rt, tx)
-                    load_reviews.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Не удалось сохранить: {e}")
-    st.divider()
-    try:
-        rv = load_reviews()
-    except Exception as e:
-        st.error(f"Не удалось загрузить отзывы: {e}")
-        st.stop()
+    rv = load_reviews()
     if rv.empty:
-        st.info("Отзывов пока нет. Они появятся после первого запуска сбора (GitHub → Actions → Collect 2GIS → Run workflow).")
+        st.info("Отзывов пока нет. Добавьте файл data/reviews.csv в репозиторий на GitHub, и они появятся здесь.")
         st.stop()
     f1, f2 = st.columns([2.5, 1])
-    pick = f1.selectbox("Филиал", ["Все филиалы"] + sorted(rv["branch"].unique().tolist()))
-    src = f2.selectbox("Источник", ["Все", "2ГИС", "Вручную"])
+    pick = f1.selectbox("Филиал", ["Все филиалы"] + sorted(rv["branch"].astype(str).unique().tolist()))
+    src = f2.selectbox("Источник", ["Все"] + sorted(rv["source"].astype(str).unique().tolist()))
     v = rv
     if pick != "Все филиалы":
         v = v[v["branch"] == pick]
     if src != "Все":
         v = v[v["source"] == src]
-    st.caption(f"Найдено: {len(v)} • из 2ГИС: {int((v['source'] == '2ГИС').sum())}")
+    st.caption(f"Найдено: {len(v)}")
     lim = st.session_state.get("lim", 30)
     review_cards(v, lim)
     if len(v) > lim and st.button("Показать ещё"):
